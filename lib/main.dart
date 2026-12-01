@@ -18,6 +18,7 @@ import 'library_preferences.dart';
 import 'library_page_settings.dart';
 import 'library_catalog.dart';
 import 'library_groups.dart';
+import 'lyrics_screen.dart';
 import 'navigation_preferences.dart';
 import 'navigation_settings_screen.dart';
 import 'navigation_ui.dart';
@@ -28,7 +29,6 @@ import 'backup_screen.dart';
 import 'audio_features.dart';
 
 import 'audio_track.dart';
-import 'audio_sources.dart';
 import 'navidrome_ui.dart';
 import 'day_greeting.dart';
 import 'playback_memory.dart';
@@ -36,10 +36,12 @@ import 'playback_memory_controller.dart';
 import 'playback_memory_ui.dart';
 import 'saved_music.dart';
 import 'saved_music_ui.dart';
+import 'search_history.dart';
 import 'playback_queue.dart';
 import 'player_skip_button.dart';
 import 'player_quick_actions.dart';
 import 'playback_settings_controller.dart';
+import 'replay_gain.dart';
 import 'sleep_timer.dart';
 import 'source_folders.dart';
 import 'track_artwork.dart';
@@ -238,19 +240,21 @@ class _PlayerShellState extends State<PlayerShell> {
 
   _LibraryMode _libraryMode = _LibraryMode.songs;
   bool _libraryOverview = true;
-  final _searchQueries = <String>[];
+  final _searchHistory = SearchHistoryStore();
   final _albumSearch = TextEditingController();
   String? _groupFilter;
 
   @override
   void initState() {
     super.initState();
+    unawaited(_searchHistory.load());
     _selectedTab = _audioRuntime.store.data.navigation.start.index;
     _resetLibraryLanding(_audioRuntime.store.data.navigation.libraryLanding);
     _memory.addListener(_memoryChanged);
     _memoryController = PlaybackMemoryController(
       player: _player,
       store: _memory,
+      resolveSources: _audioRuntime.sourcesForQueue,
       onError: () {
         diagnosticJournal.record(DiagnosticEventCode.playbackMemoryError);
         if (mounted) {
@@ -274,6 +278,8 @@ class _PlayerShellState extends State<PlayerShell> {
     _playbackSettings ??= PlaybackSettingsController(
       player: _player,
       store: SavedMusicScope.of(context),
+      applyVolume: (volume) =>
+          _audioRuntime.refreshOutputGain(userVolume: volume),
       onError: () {
         diagnosticJournal.record(DiagnosticEventCode.playbackSettingsError);
         if (mounted) {
@@ -623,7 +629,7 @@ class _PlayerShellState extends State<PlayerShell> {
     try {
       await _player.pause();
       await _player.setAudioSources(
-        await Future.wait(queue.map(sourceForTrack)),
+        await _audioRuntime.sourcesForQueue(queue),
         initialIndex: index,
         initialPosition: Duration.zero,
       );
@@ -672,6 +678,7 @@ class _PlayerShellState extends State<PlayerShell> {
   @override
   void dispose() {
     _albumSearch.dispose();
+    _searchHistory.dispose();
     _playbackSettings?.dispose();
     _memoryController.dispose();
     _memory.removeListener(_memoryChanged);
@@ -723,7 +730,7 @@ class _PlayerShellState extends State<PlayerShell> {
           appBar: AppBar(title: Text(routeContext.appStrings.navigationSearch)),
           body: SearchScreen(
             tracks: _tracks,
-            recentQueries: _searchQueries,
+            searchHistory: _searchHistory,
             isScanning: _isScanning,
             onAddSource: () {
               Navigator.of(routeContext).pop();
@@ -985,6 +992,7 @@ class _PlayerShellState extends State<PlayerShell> {
             tracks: _tracks,
             onPlay: _playQueue,
             initialFavorites: _libraryMode == _LibraryMode.favorites,
+            listeningHistory: _memory.data.history,
           );
         }
         return _CollectionScreen(
@@ -1006,13 +1014,14 @@ class _PlayerShellState extends State<PlayerShell> {
       case 2:
         return SearchScreen(
           tracks: _tracks,
-          recentQueries: _searchQueries,
+          searchHistory: _searchHistory,
           isScanning: _isScanning,
           onAddSource: _manageSourceFolders,
           onTrackSelected: _playQueue,
         );
       default:
         return SettingsScreen(
+          searchHistory: _searchHistory,
           onBackup: _openBackup,
           onGenerated: () => Navigator.of(context).push<void>(
             MaterialPageRoute(
@@ -2015,7 +2024,7 @@ Future<void> _togglePlayback(BuildContext context, AudioPlayer player) async {
     } else if (player.playing) {
       await _audioRuntime.pause();
     } else {
-      await player.play();
+      await _audioRuntime.play();
     }
   } catch (_) {
     if (context.mounted) {
@@ -2389,8 +2398,18 @@ class _NowPlayingSheet extends StatelessWidget {
                       style: TextStyle(color: context.auraMuted, fontSize: 13),
                     ),
                   ],
-                  const SizedBox(height: 12),
-                  const SizedBox(height: 10),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      icon: const Icon(Icons.lyrics_outlined),
+                      label: Text(context.appStrings.lyricsTitle),
+                      onPressed: () => Navigator.of(context).push<void>(
+                        MaterialPageRoute(
+                          builder: (_) => LyricsScreen(player: player),
+                        ),
+                      ),
+                    ),
+                  ),
                   StreamBuilder<Duration>(
                     stream: player.positionStream,
                     builder: (context, positionSnapshot) {

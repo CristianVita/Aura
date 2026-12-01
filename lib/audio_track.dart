@@ -3,6 +3,8 @@ import 'app_language.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:audio_service/audio_service.dart';
 
+import 'replay_gain.dart';
+
 int metadataYear(Object? value) {
   final year = value is int ? value : int.tryParse(value?.toString() ?? '');
   return year != null && year > 0 && year <= 9999 ? year : 0;
@@ -21,6 +23,7 @@ class AudioTrack {
     this.coverId = '',
     this.genre = '',
     this.year = 0,
+    this.replayGain,
     this.displayTitleOverride,
     this.artworkAlbumOverride,
   });
@@ -36,6 +39,7 @@ class AudioTrack {
   final String coverId;
   final String genre;
   final int year;
+  final ReplayGain? replayGain;
   final String? displayTitleOverride;
   final String? artworkAlbumOverride;
   String get artworkAlbum => artworkAlbumOverride ?? album;
@@ -57,6 +61,7 @@ class AudioTrack {
     coverId: coverId,
     genre: genre,
     year: year,
+    replayGain: replayGain,
     displayTitleOverride: value,
     artworkAlbumOverride: artworkAlbumOverride,
   );
@@ -72,6 +77,7 @@ class AudioTrack {
     coverId: coverId,
     genre: genre,
     year: year,
+    replayGain: replayGain,
     displayTitleOverride: displayTitleOverride,
     artworkAlbumOverride: value,
   );
@@ -110,6 +116,7 @@ class AudioTrack {
       'coverId': coverId,
       'genre': genre,
       'year': year,
+      'replayGain': ?replayGain?.toJson(),
     },
   );
 
@@ -126,6 +133,7 @@ class AudioTrack {
       coverId: map['coverId'] as String? ?? '',
       genre: map['genre'] as String? ?? '',
       year: metadataYear(map['year']),
+      replayGain: ReplayGain.parse(map['replayGain']),
     );
   }
 }
@@ -147,6 +155,7 @@ AudioTrack? audioTrackOf(IndexedAudioSource? source) {
     coverId: item.extras?['coverId'] as String? ?? '',
     genre: item.extras?['genre'] as String? ?? '',
     year: metadataYear(item.extras?['year']),
+    replayGain: ReplayGain.parse(item.extras?['replayGain']),
     displayTitleOverride: item.extras?['displayTitleOverride'] as String?,
     artworkAlbumOverride: item.extras?['artworkAlbumOverride'] as String?,
   );

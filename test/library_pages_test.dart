@@ -137,9 +137,25 @@ void main() {
             .searchFields,
         {SearchField.artist},
       );
-      await tester.tap(find.byKey(const ValueKey('search-reset')));
+      for (final field in [SearchField.genre, SearchField.year]) {
+        final option = find.byKey(ValueKey('search-default-${field.name}'));
+        await tester.ensureVisible(option);
+        await tester.tap(option);
+        await tester.pumpAndSettle();
+      }
+      expect(SavedMusicData.decode(storage.value!).libraryPages.searchFields, {
+        SearchField.artist,
+        SearchField.genre,
+        SearchField.year,
+      });
+      final reset = find.byKey(const ValueKey('search-reset'));
+      await tester.ensureVisible(reset);
+      await tester.tap(reset);
       await tester.pumpAndSettle();
-      expect(store.data.libraryPages.searchFields, SearchField.values.toSet());
+      expect(
+        store.data.libraryPages.searchFields,
+        SearchField.defaults.toSet(),
+      );
       expect(store.data.libraryPages.searchFavoritesOnly, isFalse);
       expect(store.data.libraryPages.columns, 4);
       await tester.pumpWidget(const SizedBox());

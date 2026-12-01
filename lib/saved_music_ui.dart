@@ -6,7 +6,9 @@ import 'package:flutter/material.dart';
 import 'audio_track.dart';
 import 'audio_library.dart';
 import 'offline_album_ui.dart';
+import 'playback_memory.dart';
 import 'saved_music.dart';
+import 'smart_playlists.dart';
 import 'library_preferences.dart';
 import 'track_artwork.dart';
 
@@ -533,18 +535,34 @@ class SavedMusicScreen extends StatefulWidget {
     required this.tracks,
     required this.onPlay,
     this.initialFavorites = false,
+    this.listeningHistory,
   });
   final List<AudioTrack> tracks;
   final Future<void> Function(List<AudioTrack>, int) onPlay;
   final bool initialFavorites;
+  final List<ListeningEntry>? listeningHistory;
   @override
   State<SavedMusicScreen> createState() => _SavedMusicScreenState();
 }
 
 class _SavedMusicScreenState extends State<SavedMusicScreen> {
   String? _selectedId;
+  SmartPlaylist? _selectedSmart;
   late bool _favorites = widget.initialFavorites;
   bool _busy = false;
+
+  void _backToPlaylists() => setState(() {
+    _selectedId = null;
+    _selectedSmart = null;
+    _favorites = false;
+  });
+
+  String _smartTitle(BuildContext context, SmartPlaylist playlist) =>
+      switch (playlist) {
+        SmartPlaylist.highlyRated => context.appStrings.smartHighlyRated,
+        SmartPlaylist.recentlyPlayed => context.appStrings.uiRecentlyPlayed,
+        SmartPlaylist.mostPlayed => context.appStrings.smartMostPlayed,
+      };
 
   Future<void> _run(Future<void> Function() action) async {
     if (_busy) return;
@@ -604,24 +622,22 @@ class _SavedMusicScreenState extends State<SavedMusicScreen> {
     }
     final playlists = indexed.map((entry) => entry.$2).toList(growable: false);
     final selected = playlists.where((p) => p.id == _selectedId).firstOrNull;
-    final detail = _favorites || selected != null;
+    final smart = _selectedSmart;
+    final history = widget.listeningHistory;
+    final detail = _favorites || selected != null || smart != null;
     final uris = _favorites
         ? store.data.favorites.toList()
         : selected?.tracks ?? <String>[];
     final byUri = {for (final track in widget.tracks) track.uri: track};
-    final tracks = uris
-        .map((uri) => byUri[uri])
-        .whereType<AudioTrack>()
-        .toList();
-    final missing = uris.length - tracks.length;
+    final tracks = smart == null
+        ? uris.map((uri) => byUri[uri]).whereType<AudioTrack>().toList()
+        : smartPlaylistTracks(smart, byUri, store.data, history ?? const []);
+    final missing = smart == null ? uris.length - tracks.length : 0;
     return PopScope(
       canPop: !detail || widget.initialFavorites,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && detail) {
-          setState(() {
-            _selectedId = null;
-            _favorites = false;
-          });
+          _backToPlaylists();
         }
       },
       child: Column(
@@ -633,10 +649,7 @@ class _SavedMusicScreenState extends State<SavedMusicScreen> {
                 if (detail && !widget.initialFavorites)
                   IconButton(
                     tooltip: context.appStrings.uiBackToPlaylists,
-                    onPressed: () => setState(() {
-                      _selectedId = null;
-                      _favorites = false;
-                    }),
+                    onPressed: _backToPlaylists,
                     icon: const Icon(Icons.arrow_back),
                   ),
                 Expanded(
@@ -645,6 +658,8 @@ class _SavedMusicScreenState extends State<SavedMusicScreen> {
                     child: Text(
                       _favorites
                           ? context.appStrings.landingFavorites
+                          : smart != null
+                          ? _smartTitle(context, smart)
                           : selected?.name ??
                                 context.appStrings.landingPlaylists,
                       maxLines: 2,
@@ -736,6 +751,46 @@ class _SavedMusicScreenState extends State<SavedMusicScreen> {
                     onTap: () => setState(() => _favorites = true),
                   ),
                   const Divider(),
+                  if (history != null) ...[
+                    Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        16,
+                        8,
+                        16,
+                        4,
+                      ),
+                      child: Text(
+                        context.appStrings.smartPlaylists,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                    ),
+                    for (final playlist in SmartPlaylist.values)
+                      ListTile(
+                        key: ValueKey(playlist),
+                        leading: Icon(switch (playlist) {
+                          SmartPlaylist.highlyRated => Icons.star_outline,
+                          SmartPlaylist.recentlyPlayed => Icons.history,
+                          SmartPlaylist.mostPlayed => Icons.bar_chart,
+                        }, color: context.auraAccent),
+                        title: Text(_smartTitle(context, playlist)),
+                        subtitle: preferences.playlistShowCount
+                            ? Text(
+                                _trackCount(
+                                  context,
+                                  smartPlaylistTracks(
+                                    playlist,
+                                    byUri,
+                                    store.data,
+                                    history,
+                                  ).length,
+                                ),
+                              )
+                            : null,
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => setState(() => _selectedSmart = playlist),
+                      ),
+                    const Divider(),
+                  ],
                   if (playlists.isEmpty)
                     Padding(
                       padding: EdgeInsets.all(24),
@@ -839,6 +894,10 @@ class _SavedMusicScreenState extends State<SavedMusicScreen> {
                       child: Text(
                         _favorites
                             ? context.appStrings.uiTapATracksHeartToSaveIt
+                            : smart != null
+                            ? context
+                                  .appStrings
+                                  .uiNoTracksMatchTheSelectedFilters
                             : context.appStrings.uiAddTracksToThisPlaylist,
                       ),
                     )

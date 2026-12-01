@@ -74,6 +74,12 @@ http.Client libraryClient({bool fail = false, List<Uri>? requests}) =>
                 'genre': 'Metal',
                 'year': query['id'] == 'album-0' ? 2004 : 0,
                 'duration': 123.5,
+                if (query['id'] == 'album-0')
+                  'replayGain': {
+                    'trackGain': -5.2,
+                    'albumGain': -6,
+                    'trackPeak': .9,
+                  },
               },
               {'id': 'video', 'isVideo': true},
             ],
@@ -190,6 +196,12 @@ void main() {
     expect(rows.first['genre'], 'Metal');
     expect(rows.first['year'], 2004);
     expect(rows.last['year'], 1998);
+    expect(rows.first['replayGain'], {
+      'trackGain': -5.2,
+      'albumGain': -6,
+      'trackPeak': .9,
+    });
+    expect(rows.last['replayGain'], isNull);
     expect(
       requests.every(
         (uri) =>

@@ -8,12 +8,14 @@ class SearchScreen extends StatefulWidget {
     required this.onAddSource,
     required this.onTrackSelected,
     this.recentQueries,
+    this.searchHistory,
   });
   final List<AudioTrack> tracks;
   final bool isScanning;
   final VoidCallback onAddSource;
   final Future<void> Function(List<AudioTrack>, int) onTrackSelected;
   final List<String>? recentQueries;
+  final SearchHistoryStore? searchHistory;
   @override
   State<SearchScreen> createState() => _SearchScreenState();
 }
@@ -21,7 +23,7 @@ class SearchScreen extends StatefulWidget {
 class _SearchScreenState extends State<SearchScreen> {
   final _controller = TextEditingController();
   final _localRecent = <String>[];
-  Set<SearchField> _fields = SearchField.values.toSet();
+  Set<SearchField> _fields = SearchField.defaults.toSet();
   bool _favoritesOnly = false;
   bool _initialized = false;
 
@@ -37,7 +39,8 @@ class _SearchScreenState extends State<SearchScreen> {
     }
   }
 
-  List<String> get _recent => widget.recentQueries ?? _localRecent;
+  List<String> get _recent =>
+      widget.searchHistory?.queries ?? widget.recentQueries ?? _localRecent;
   @override
   void dispose() {
     _controller.dispose();
@@ -47,6 +50,10 @@ class _SearchScreenState extends State<SearchScreen> {
   void _remember() {
     final query = _controller.text.trim();
     if (query.isEmpty) return;
+    if (widget.searchHistory case final history?) {
+      unawaited(saveMusicAction(context, () => history.remember(query)));
+      return;
+    }
     setState(() {
       _recent.removeWhere((old) => old.toLowerCase() == query.toLowerCase());
       _recent.insert(0, query);
@@ -54,8 +61,26 @@ class _SearchScreenState extends State<SearchScreen> {
     });
   }
 
+  void _removeRecent(String query) {
+    if (widget.searchHistory case final history?) {
+      unawaited(saveMusicAction(context, () => history.remove(query)));
+    } else {
+      setState(() => _recent.remove(query));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (widget.searchHistory case final history?) {
+      return ListenableBuilder(
+        listenable: history,
+        builder: (context, _) => _buildSearch(context),
+      );
+    }
+    return _buildSearch(context);
+  }
+
+  Widget _buildSearch(BuildContext context) {
     final query = _controller.text.trim().toLowerCase();
     final saved = SavedMusicScope.of(context).data;
     final matches = widget.tracks
@@ -64,11 +89,18 @@ class _SearchScreenState extends State<SearchScreen> {
               (_favoritesOnly && !saved.favorites.contains(track.uri))) {
             return false;
           }
-          return [
-            if (_fields.contains(SearchField.title)) track.displayTitle,
-            if (_fields.contains(SearchField.artist)) track.artist,
-            if (_fields.contains(SearchField.album)) track.album,
-          ].any((value) => value.toLowerCase().contains(query));
+          return _fields.any(
+            (field) => switch (field) {
+              SearchField.title => track.displayTitle.toLowerCase().contains(
+                query,
+              ),
+              SearchField.artist => track.artist.toLowerCase().contains(query),
+              SearchField.album => track.album.toLowerCase().contains(query),
+              SearchField.genre => track.genre.toLowerCase().contains(query),
+              SearchField.year =>
+                track.year > 0 && track.year.toString() == query,
+            },
+          );
         })
         .toList(growable: false);
     return Column(
@@ -109,7 +141,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 padding: const EdgeInsets.only(right: 6),
                 child: FilterChip(
                   label: Text(context.appStrings.labelsAlways),
-                  selected: _fields.length == 3,
+                  selected: _fields.length == SearchField.values.length,
                   onSelected: (_) => setState(() {
                     _fields.addAll(SearchField.values);
                   }),
@@ -119,11 +151,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 Padding(
                   padding: const EdgeInsets.only(right: 6),
                   child: FilterChip(
-                    label: Text(switch (field) {
-                      SearchField.title => context.appStrings.uiTitle,
-                      SearchField.artist => context.appStrings.uiArtist,
-                      _ => context.appStrings.uiAlbum,
-                    }),
+                    label: Text(searchFieldLabel(context, field)),
                     selected: _fields.contains(field),
                     onSelected: (selected) => setState(() {
                       if (selected) {
@@ -190,7 +218,13 @@ class _SearchScreenState extends State<SearchScreen> {
                       Padding(
                         padding: EdgeInsets.all(24),
                         child: Text(
-                          context.appStrings.uiSearchForATitleArtistOrAlbum,
+                          widget.searchHistory?.persistent == true ||
+                                  _fields.contains(SearchField.genre) ||
+                                  _fields.contains(SearchField.year)
+                              ? context.appStrings.uiSearchYourMusic
+                              : context
+                                    .appStrings
+                                    .uiSearchForATitleArtistOrAlbum,
                           textAlign: TextAlign.center,
                           style: TextStyle(color: context.auraMuted),
                         ),
@@ -205,8 +239,7 @@ class _SearchScreenState extends State<SearchScreen> {
                             recent,
                           ),
                           icon: const Icon(Icons.close_rounded, size: 20),
-                          onPressed: () =>
-                              setState(() => _recent.remove(recent)),
+                          onPressed: () => _removeRecent(recent),
                         ),
                       ),
                   ],

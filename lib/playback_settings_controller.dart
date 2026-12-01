@@ -11,6 +11,7 @@ class PlaybackSettingsController with WidgetsBindingObserver {
     required this.player,
     required this.store,
     required this.onError,
+    this.applyVolume,
   }) {
     sleep = SleepTimerController(
       pause: player.pause,
@@ -37,6 +38,7 @@ class PlaybackSettingsController with WidgetsBindingObserver {
   final AudioPlayer player;
   final SavedMusicStore store;
   final VoidCallback onError;
+  final Future<void> Function(double)? applyVolume;
   late final SleepTimerController sleep;
   final _subscriptions = <StreamSubscription<dynamic>>[];
   Future<void> _pending = Future.value();
@@ -53,7 +55,7 @@ class PlaybackSettingsController with WidgetsBindingObserver {
 
   Future<void> _apply(double speed, double volume) async {
     if (_disposed) return;
-    await player.setVolume(volume);
+    await (applyVolume ?? player.setVolume)(volume);
     await player.setSpeed(speed);
   }
 

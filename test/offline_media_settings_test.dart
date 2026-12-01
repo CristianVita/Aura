@@ -84,7 +84,7 @@ void main() {
     },
   );
   testWidgets(
-    'cache setting is disabled initially and persists the user choice',
+    'cache and its preload option are opt-in and persist independently',
     (tester) async {
       final dir = (await tester.runAsync(
         () => Directory.systemTemp.createTemp('aura-cache-setting-'),
@@ -110,7 +110,10 @@ void main() {
           ),
         );
         final control = find.byKey(const ValueKey('playback-cache-enabled'));
+        final preload = find.byKey(const ValueKey('playback-cache-prefetch'));
         expect(tester.widget<SwitchListTile>(control).value, false);
+        expect(tester.widget<SwitchListTile>(preload).value, false);
+        expect(tester.widget<SwitchListTile>(preload).onChanged, isNull);
         await tester.runAsync(() async {
           tester.widget<SwitchListTile>(control).onChanged!(true);
           await Future<void>.delayed(const Duration(milliseconds: 100));
@@ -118,10 +121,18 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
         expect(tester.widget<SwitchListTile>(control).value, true);
+        await tester.runAsync(() async {
+          tester.widget<SwitchListTile>(preload).onChanged!(true);
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        });
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(tester.widget<SwitchListTile>(preload).value, true);
         await tester.runAsync(cache.close);
         final reloaded = PlaybackCache(directory: () async => dir);
         await tester.runAsync(reloaded.load);
         expect(reloaded.enabled, true);
+        expect(reloaded.prefetchNext, true);
         await tester.runAsync(reloaded.close);
         reloaded.dispose();
         await tester.pumpWidget(const SizedBox());

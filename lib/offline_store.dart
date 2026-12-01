@@ -151,6 +151,7 @@ class OfflineStore extends OfflineStorage {
           ])
             key: row[key],
           'year': metadataYear(row['year']),
+          'replayGain': ?row['replayGain'],
         });
       } catch (_) {
         continue;
@@ -349,6 +350,7 @@ class OfflineStore extends OfflineStorage {
         'album': track.album,
         'genre': track.genre,
         'year': metadataYear(track.year),
+        'replayGain': ?track.replayGain?.toJson(),
         'coverId': track.coverId,
         'folder': track.folder,
         'modifiedSeconds': track.modifiedSeconds,

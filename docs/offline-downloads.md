@@ -37,6 +37,12 @@ The source stores a track only when an entire response of known size is received
 
 Media settings also offer confirmed clearing of this temporary audio cache. Entries actively read or written are skipped; manual downloads are unaffected. A process lock prevents another Aura instance from managing the same cache simultaneously. If it is already locked or storage is unavailable, that instance streams normally and displays the cache as unavailable.
 
+The optional **Preload the next track** switch in Media is off by default and requires the playback cache. While audio plays, Aura can save the next queued Navidrome track in its original format over Wi-Fi. Only one transfer runs at a time, and it requires a complete response with a known size of at most 32 MB and enough free space within the 2 GB cache quota. Existing cache entries have priority. Tracks already downloaded, cached, using a bitrate limit, or requested by the decoder are skipped. Pausing, changing the next track, leaving Wi-Fi, or starting playback of that track cancels an unfinished preload. It follows the Wi-Fi check independently of the explicit download setting.
+
+A completed preload remains available for a later listen when the user skips the track. It becomes a normal cache entry and is eligible for eviction when regular playback needs room. An unfinished preload is discarded when cancelled.
+
+On 1 December 2026, an isolated APK on a OnePlus 8T preloaded a synthetic WAV from a local HTTPS test server while the first track played. The player then advanced on the cached second track with a single GET recorded for both steps. Unit tests cover rejection of mobile connections, cancellation when Wi-Fi becomes ambiguous, partial file cleanup, and preserving existing cache entries when space is full.
+
 ## Android background downloads
 
 Android offers an explicit “Download in background” choice for individual tracks and grouped downloads. It uses a data-sync foreground service with a progress notification and an action to stop after the current track. Android 13 and newer require notification permission for this option; a declined permission leaves the job waiting for the user. General download network settings apply, including interruption when a disallowed transition is detected. A hotspot can still consume mobile data, and OS network handover detection can lag.

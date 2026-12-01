@@ -32,7 +32,7 @@ class PlaybackCache extends ChangeNotifier {
   );
   final Future<Directory> Function() _directory;
   final int maxBytes;
-  bool enabled = false, ready = false;
+  bool enabled = false, ready = false, prefetchNext = false;
   bool get available => _lockHandle != null;
   Future<void>? _loading;
   RandomAccessFile? _lockHandle;
@@ -70,6 +70,7 @@ class PlaybackCache extends ChangeNotifier {
       if (await config.exists()) {
         final data = jsonDecode(await config.readAsString());
         enabled = data is Map && data['enabled'] == true;
+        prefetchNext = data is Map && data['prefetchNext'] == true;
       }
       await for (final entity in root.list(followLinks: false)) {
         if (entity is File &&
@@ -81,12 +82,18 @@ class PlaybackCache extends ChangeNotifier {
       }
     } catch (_) {
       enabled = false;
+      prefetchNext = false;
     }
     ready = true;
     notifyListeners();
   }
 
-  Future<void> setEnabled(bool value) async {
+  Future<void> setEnabled(bool value) => _saveSettings(enabled: value);
+
+  Future<void> setPrefetchNext(bool value) =>
+      _saveSettings(prefetchNext: value);
+
+  Future<void> _saveSettings({bool? enabled, bool? prefetchNext}) async {
     await load();
     if (_lockHandle == null) {
       throw StateError('Playback cache is already in use');
@@ -95,12 +102,19 @@ class PlaybackCache extends ChangeNotifier {
       final root = await _root();
       final target = File(p.join(root.path, 'settings.json'));
       final temp = File('${target.path}.tmp');
+      final nextEnabled = enabled ?? this.enabled;
+      final nextPrefetch = prefetchNext ?? this.prefetchNext;
       await temp.writeAsString(
-        jsonEncode({'version': 1, 'enabled': value}),
+        jsonEncode({
+          'version': 1,
+          'enabled': nextEnabled,
+          'prefetchNext': nextPrefetch,
+        }),
         flush: true,
       );
       await temp.rename(target.path);
-      enabled = value;
+      this.enabled = nextEnabled;
+      this.prefetchNext = nextPrefetch;
     });
     notifyListeners();
   }
@@ -154,7 +168,11 @@ class PlaybackCache extends ChangeNotifier {
     });
   }
 
-  Future<PlaybackCacheWrite?> begin(String uri, int length) async {
+  Future<PlaybackCacheWrite?> begin(
+    String uri,
+    int length, {
+    bool allowEviction = true,
+  }) async {
     await load();
     if (!enabled || length <= 0 || length > maxBytes) return null;
     return _locked(() async {
@@ -194,6 +212,7 @@ class PlaybackCache extends ChangeNotifier {
           return null;
         }
       }
+      if (!allowEviction && total + length > maxBytes) return null;
       files.sort(
         (a, b) => (stats[a]?.modified ?? DateTime(0)).compareTo(
           stats[b]?.modified ?? DateTime(0),

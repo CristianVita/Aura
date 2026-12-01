@@ -93,6 +93,13 @@ class MainActivity : AudioServiceActivity() {
                             }
                         }
                     }
+                    "getAudioFilePath" -> {
+                        val uri = Uri.parse(call.argument<String>("uri") ?: "")
+                        queryExecutor.execute {
+                            val path = mediaStoreAudioPath(uri)
+                            runOnUiThread { result.success(path) }
+                        }
+                    }
                     "renameAudioFile" -> {
                         val uri = Uri.parse(call.argument<String>("uri") ?: "")
                         val name = call.argument<String>("name") ?: ""
@@ -444,6 +451,21 @@ class MainActivity : AudioServiceActivity() {
                     result.error("scan_failed", error.localizedMessage, null)
                 }
             }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun mediaStoreAudioPath(uri: Uri): String? {
+        val parts = uri.pathSegments
+        if (uri.scheme != "content" || uri.authority != MediaStore.AUTHORITY ||
+            parts.size != 4 || parts[1] != "audio" || parts[2] != "media" ||
+            parts[3].toLongOrNull() == null) return null
+        return try {
+            contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.DATA), null, null, null)?.use {
+                if (it.moveToFirst()) it.getString(0) else null
+            }
+        } catch (_: RuntimeException) {
+            null
         }
     }
 

@@ -171,6 +171,11 @@ void main() {
         ) as UriAudioSource;
         expect(limited.uri.queryParameters['maxBitRate'], '128');
         expect(limited.uri.queryParameters.containsKey('format'), isFalse);
+        final incoming =
+            await sourceForCrossfade(limited, track) as UriAudioSource;
+        expect(incoming, isNot(same(limited)));
+        expect(incoming.uri, limited.uri);
+        expect(incoming.tag, limited.tag);
         final stillCached = (await cache.acquire(track.uri))!;
         expect(await stillCached.file.readAsBytes(), [1, 2, 3]);
         await stillCached.release();

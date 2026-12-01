@@ -12,10 +12,12 @@ class PlaybackMemoryController with WidgetsBindingObserver {
     required this.player,
     required this.store,
     required this.onError,
+    this.resolveSources,
   });
   final AudioPlayer player;
   final PlaybackMemoryStore store;
   final VoidCallback onError;
+  final Future<List<AudioSource>> Function(List<AudioTrack>)? resolveSources;
   final _history = ListeningProgress();
   final _clock = Stopwatch()..start();
   final _subscriptions = <StreamSubscription<dynamic>>[];
@@ -44,7 +46,8 @@ class PlaybackMemoryController with WidgetsBindingObserver {
       try {
         await player.pause();
         await player.setAudioSources(
-          await Future.wait(session.tracks.map(sourceForTrack)),
+          await (resolveSources?.call(session.tracks) ??
+              Future.wait(session.tracks.map(sourceForTrack))),
           initialIndex: session.index,
           initialPosition: Duration(milliseconds: session.positionMs),
           shuffleOrder: RestoredShuffleOrder(session.order),

@@ -21,9 +21,98 @@ class CachedPlaybackSource extends StreamAudioSource {
   final Future<Uri> Function() resolve;
   final PlaybackCache cache;
   final http.Client Function() _clientFactory;
+  bool _playbackRequested = false;
+  Completer<void>? _prefetchAbort;
+
+  static const _maxPrefetchBytes = 32 * 1000 * 1000;
+
+  Future<void> prefetch(Completer<void> cancelled) async {
+    final expired = Completer<void>();
+    bool canPrefetch() =>
+        cache.enabled &&
+        cache.prefetchNext &&
+        !cancelled.isCompleted &&
+        !expired.isCompleted &&
+        !_playbackRequested;
+    if (!canPrefetch() || _prefetchAbort != null) return;
+    final existing = await cache.acquire(trackUri);
+    if (existing != null) {
+      await existing.release();
+      return;
+    }
+    if (!canPrefetch()) return;
+    final remote = await resolve();
+    if (!canPrefetch() || _prefetchAbort != null || remote.scheme != 'https') {
+      return;
+    }
+
+    final client = _clientFactory();
+    final playbackStarted = _prefetchAbort = Completer<void>();
+    final timeout = Timer(const Duration(seconds: 30), expired.complete);
+    PlaybackCacheWrite? write;
+    try {
+      final request = http.AbortableRequest(
+        'GET',
+        remote,
+        abortTrigger: Future.any([
+          cancelled.future,
+          expired.future,
+          playbackStarted.future,
+        ]),
+      )..followRedirects = false;
+      final response = await client
+          .send(request)
+          .timeout(const Duration(seconds: 20));
+      final length = response.contentLength;
+      final mime = _contentType(response);
+      if (!canPrefetch() ||
+          response.statusCode != 200 ||
+          length == null ||
+          length <= 0 ||
+          length > _maxPrefetchBytes ||
+          !_isAudio(mime)) {
+        return;
+      }
+      write = await cache.begin(trackUri, length, allowEviction: false);
+      if (write == null || !canPrefetch()) return;
+
+      final file = await write.file.open(mode: FileMode.write);
+      var received = 0;
+      try {
+        await for (final chunk in response.stream) {
+          received += chunk.length;
+          if (!canPrefetch() || received > length) return;
+          await file.writeFrom(chunk);
+        }
+      } finally {
+        await file.close();
+      }
+      if (received == length && canPrefetch()) await write.finish(mime);
+    } finally {
+      timeout.cancel();
+      _prefetchAbort = null;
+      client.close();
+      await write?.abort();
+    }
+  }
+
+  static String _contentType(
+    http.StreamedResponse response, {
+    String fallback = '',
+  }) => (response.headers['content-type'] ?? fallback).split(';').first.trim();
+
+  static bool _isAudio(String mime) =>
+      mime.startsWith('audio/') ||
+      mime == 'application/ogg' ||
+      mime == 'application/octet-stream';
 
   @override
   Future<StreamAudioResponse> request([int? start, int? end]) async {
+    _playbackRequested = true;
+    final prefetchAbort = _prefetchAbort;
+    if (prefetchAbort != null && !prefetchAbort.isCompleted) {
+      prefetchAbort.complete();
+    }
     PlaybackCacheRead? cached;
     try {
       cached = await cache.acquire(trackUri);
@@ -83,10 +172,7 @@ class CachedPlaybackSource extends StreamAudioSource {
           throw const FormatException('Invalid content range');
         }
       }
-      final mime = (response.headers['content-type'] ?? 'audio/mpeg')
-          .split(';')
-          .first
-          .trim();
+      final mime = _contentType(response, fallback: 'audio/mpeg');
       final expected = response.statusCode == 200
           ? response.contentLength
           : total;
@@ -96,11 +182,7 @@ class CachedPlaybackSource extends StreamAudioSource {
               expected != null &&
               response.contentLength == expected);
       PlaybackCacheWrite? reservation;
-      final cacheableMime =
-          mime.startsWith('audio/') ||
-          mime == 'application/ogg' ||
-          mime == 'application/octet-stream';
-      if (whole && cacheableMime && expected != null && expected > 0) {
+      if (whole && _isAudio(mime) && expected != null && expected > 0) {
         try {
           reservation = await cache.begin(trackUri, expected);
         } catch (_) {}

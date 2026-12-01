@@ -12,7 +12,15 @@ enum GroupLayout { list, grid }
 
 enum GroupSort { name, nameDescending, trackCount }
 
-enum SearchField { title, artist, album }
+enum SearchField {
+  title,
+  artist,
+  album,
+  genre,
+  year;
+
+  static const defaults = [title, artist, album];
+}
 
 enum PlaylistSort { original, name, nameDescending, trackCount }
 
@@ -70,7 +78,7 @@ class LibraryPagePreferences {
     this.genres = const GroupPagePreferences(),
     this.homeFavorites = true,
     this.homeRecent = true,
-    Iterable<SearchField> searchFields = SearchField.values,
+    Iterable<SearchField> searchFields = SearchField.defaults,
     this.searchFavoritesOnly = false,
     this.playlistSort = PlaylistSort.original,
     this.playlistShowCount = true,
@@ -180,7 +188,7 @@ class LibraryPagePreferences {
         homeFavorites: json['homeFavorites'] as bool? ?? true,
         homeRecent: json['homeRecent'] as bool? ?? true,
         searchFields: json['searchFields'] == null
-            ? SearchField.values
+            ? SearchField.defaults
             : (json['searchFields'] as List).map(
                 (value) => SearchField.values.byName(value as String),
               ),

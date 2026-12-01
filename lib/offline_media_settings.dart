@@ -145,6 +145,26 @@ class _OfflineMediaSettingsState extends State<OfflineMediaSettings> {
                       }
                     },
             ),
+            SwitchListTile(
+              key: const ValueKey('playback-cache-prefetch'),
+              title: Text(s.playbackCachePrefetchTitle),
+              subtitle: Text(s.playbackCachePrefetchDescription),
+              value: cache.prefetchNext,
+              onChanged:
+                  !cache.ready || !cache.available || !cache.enabled || clearing
+                  ? null
+                  : (value) async {
+                      try {
+                        await cache.setPrefetchNext(value);
+                      } catch (_) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(s.offlineNetworkSaveError)),
+                          );
+                        }
+                      }
+                    },
+            ),
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: TextButton.icon(

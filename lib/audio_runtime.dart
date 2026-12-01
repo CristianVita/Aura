@@ -11,7 +11,13 @@ import 'package:just_audio/just_audio.dart';
 import 'audio_features.dart';
 import 'audio_sources.dart';
 import 'audio_track.dart';
+import 'cached_playback_source.dart';
+import 'playback_cache.dart';
+import 'playback_prefetch.dart';
+import 'replay_gain.dart';
+import 'replay_gain_reader.dart';
 import 'saved_music.dart';
+import 'stream_quality_policy.dart';
 
 AudioSessionConfiguration musicSessionConfiguration({
   required bool isAndroid,
@@ -56,6 +62,7 @@ class AuraAudioRuntime {
     _subscriptions.add(
       player.playerStateStream.listen((state) {
         _syncTicker();
+        _syncPrefetch();
         if (!state.playing ||
             (!(_handoff) &&
                 state.processingState == ProcessingState.buffering)) {
@@ -71,11 +78,25 @@ class AuraAudioRuntime {
         if (_overlapping) unawaited(_incoming?.setSpeed(speed));
       }),
     );
+    _subscriptions.add(
+      player.sequenceStateStream.listen((_) {
+        _syncPrefetch();
+        if (features.replayGainMode != ReplayGainMode.off) {
+          _primeReplayGain();
+          unawaited(refreshOutputGain());
+        }
+      }),
+    );
+    playbackCache.addListener(_syncPrefetch);
     store.addListener(_preferencesChanged);
     _syncTicker();
   }
   final SavedMusicStore store;
   final bool isAndroid;
+  final StreamQualityPolicy _qualityPolicy = StreamQualityPolicy();
+  final _prefetch = PlaybackPrefetch();
+  final _sourceGains = Expando<ReplayGain>();
+  final _gainReads = Expando<Future<void>>();
   late final AudioPlayer player;
   late final AndroidEqualizer? equalizer;
   AudioPlayer? _incoming;
@@ -84,6 +105,7 @@ class AuraAudioRuntime {
   final _subscriptions = <StreamSubscription<dynamic>>[];
   Timer? _ticker;
   IndexedAudioSource? _outgoingSource;
+  IndexedAudioSource? _incomingSource;
   int? _targetIndex;
   String? _targetUri;
   bool _preparing = false,
@@ -100,14 +122,65 @@ class AuraAudioRuntime {
   bool get incomingPlaying => _incoming?.playing ?? false;
   bool get transitioning => _overlapping || _handoff;
   AudioFeatures get features => store.data.audioFeatures;
-  double get baseVolume {
+
+  Future<List<AudioSource>> sourcesForQueue(List<AudioTrack> tracks) async {
+    final quality = await _qualityPolicy.select(features);
+    return Future.wait(
+      tracks.map((track) => sourceForTrack(track, quality: quality)),
+    );
+  }
+
+  double get baseVolume => _volumeFor(player.sequenceState.currentSource);
+
+  double _volumeFor(IndexedAudioSource? source, {double? userVolume}) {
     final positive = features.equalizerEnabled && isAndroid
         ? features.bandGains.fold<double>(0, (a, b) => math.max(a, b))
         : 0.0;
-    return store.data.playbackVolume * math.pow(10, -positive / 20);
+    final mode = features.replayGainMode;
+    final normalization = mode == ReplayGainMode.off || source == null
+        ? 1.0
+        : (_sourceGains[source] ?? ReplayGain.absent).multiplier(mode);
+    final volume = userVolume ?? store.data.playbackVolume;
+    return (volume * math.pow(10, -positive / 20) * normalization).clamp(0, 1);
   }
 
-  Future<void> refreshOutputGain() => _gain(player, baseVolume);
+  Future<void> refreshOutputGain({double? userVolume}) async {
+    if (_disposed || transitioning || _fadeGeneration != 0) return;
+    await _gain(
+      player,
+      _volumeFor(player.sequenceState.currentSource, userVolume: userVolume),
+    );
+  }
+
+  Future<void> _readReplayGain(IndexedAudioSource source) {
+    if (_sourceGains[source] != null) return Future.value();
+    final pending = _gainReads[source];
+    if (pending != null) return pending;
+    final tag = audioTrackOf(source)?.replayGain;
+    if (tag != null) {
+      _sourceGains[source] = tag;
+      return Future.value();
+    }
+    if (source is! UriAudioSource) return Future.value();
+    return _gainReads[source] = readLocalReplayGain(source.uri).then((gain) {
+      _sourceGains[source] = gain;
+      if (!_disposed &&
+          features.replayGainMode != ReplayGainMode.off &&
+          identical(player.sequenceState.currentSource, source)) {
+        unawaited(refreshOutputGain());
+      }
+    });
+  }
+
+  void _primeReplayGain() {
+    if (_disposed || features.replayGainMode == ReplayGainMode.off) return;
+    final current = player.sequenceState.currentSource;
+    if (current != null) unawaited(_readReplayGain(current));
+    final next = player.nextIndex;
+    if (next != null && next != player.currentIndex) {
+      unawaited(_readReplayGain(player.sequence[next]));
+    }
+  }
 
   Future<void> applyStoredAudioPreferences() async {
     await cancelTransition();
@@ -155,13 +228,31 @@ class AuraAudioRuntime {
 
   void _preferencesChanged() {
     _syncTicker();
+    _primeReplayGain();
     if (features.crossfadeSeconds == 0 && transitioning) {
       unawaited(cancelTransition());
     }
     unawaited(_restoreEffects());
-    if (!transitioning && _fadeGeneration == 0) {
-      unawaited(_gain(player, baseVolume));
+    unawaited(refreshOutputGain());
+  }
+
+  void _syncPrefetch() {
+    final next = player.nextIndex;
+    if (_disposed ||
+        !playbackCache.enabled ||
+        !playbackCache.prefetchNext ||
+        !player.playing ||
+        player.processingState != ProcessingState.ready ||
+        player.loopMode == LoopMode.one ||
+        _preparing ||
+        transitioning ||
+        next == null ||
+        next == player.currentIndex) {
+      _prefetch.select(null);
+      return;
     }
+    final source = player.sequence[next];
+    _prefetch.select(source is CachedPlaybackSource ? source : null);
   }
 
   Future<AndroidEqualizerParameters?> equalizerParameters() async {
@@ -241,14 +332,14 @@ class AuraAudioRuntime {
   }
 
   Future<void> _gain(AudioPlayer target, double gain) async {
+    final volume = gain.clamp(0.0, 1.0);
     if (identical(target, player)) {
-      if ((player.volume - gain).abs() < .001 &&
-          (_lastPrimaryGain - gain).abs() < .001) {
+      if (player.volume == volume && _lastPrimaryGain == volume) {
         return;
       }
-      _lastPrimaryGain = gain;
+      _lastPrimaryGain = volume;
     }
-    await target.setVolume(gain.clamp(0.0, 1.0));
+    await target.setVolume(volume);
   }
 
   Future<void> _tick() async {
@@ -278,10 +369,10 @@ class AuraAudioRuntime {
           1.0,
         );
         await _gain(player, baseVolume * math.cos(progress * math.pi / 2));
-        if (_incoming != null) {
+        if (_overlapping && _incoming != null) {
           await _gain(
             _incoming!,
-            baseVolume * math.sin(progress * math.pi / 2),
+            _volumeFor(_incomingSource) * math.sin(progress * math.pi / 2),
           );
         }
       } else if (_fadeGeneration == 0) {
@@ -314,9 +405,11 @@ class AuraAudioRuntime {
 
   Future<void> _prepare(int index) async {
     _preparing = true;
+    _prefetch.select(null);
     final generation = ++_generation;
     final source = player.sequenceState.currentSource;
-    final track = audioTrackOf(player.sequence[index]);
+    final nextSource = player.sequence[index];
+    final track = audioTrackOf(nextSource);
     try {
       if (track == null ||
           (track.durationMs > 0 &&
@@ -335,7 +428,9 @@ class AuraAudioRuntime {
       }
       await _incoming!.setVolume(0);
       await _incoming!.setSpeed(player.speed);
-      await _incoming!.setAudioSource(await sourceForTrack(track));
+      await _incoming!.setAudioSource(
+        await sourceForCrossfade(nextSource, track),
+      );
       if (_incomingEqualizer != null) {
         await _applyEqualizer(_incomingEqualizer!, features);
       }
@@ -344,12 +439,14 @@ class AuraAudioRuntime {
           !player.playing ||
           player.sequenceState.currentSource != source ||
           player.nextIndex != index ||
+          player.sequence[index] != nextSource ||
           features.crossfadeSeconds == 0) {
         return;
       }
       _targetIndex = index;
       _targetUri = track.uri;
       _outgoingSource = source;
+      _incomingSource = nextSource;
       _overlapping = true;
       unawaited(_incoming!.play().catchError((Object _) => cancelTransition()));
     } catch (_) {
@@ -364,17 +461,23 @@ class AuraAudioRuntime {
     // Discontinuity is emitted before just_audio updates currentIndex and
     // sequenceState. Resolve the target from the event, not stale getters.
     final index = event.event.currentIndex;
-    final current =
+    final targetSource =
         index != null && index >= 0 && index < player.sequence.length
-        ? audioTrackOf(player.sequence[index])
+        ? player.sequence[index]
         : null;
     if (event.reason == PositionDiscontinuityReason.autoAdvance &&
         _overlapping &&
         index == _targetIndex &&
-        current?.uri == _targetUri) {
+        audioTrackOf(targetSource)?.uri == _targetUri) {
       unawaited(_completeHandoff());
     } else if (_preparing || _overlapping) {
       unawaited(cancelTransition());
+    } else if (_fadeGeneration == 0 &&
+        targetSource != null &&
+        features.replayGainMode != ReplayGainMode.off &&
+        !identical(targetSource, player.sequenceState.currentSource)) {
+      unawaited(_readReplayGain(targetSource));
+      unawaited(_gain(player, _volumeFor(targetSource)));
     }
   }
 
@@ -394,7 +497,7 @@ class AuraAudioRuntime {
       for (var step = 1; step <= 5; step++) {
         if (_disposed || generation != _generation || !player.playing) return;
         await _gain(player, baseVolume * step / 5);
-        await _gain(_incoming!, baseVolume * (1 - step / 5));
+        await _gain(_incoming!, _volumeFor(_incomingSource) * (1 - step / 5));
         await Future<void>.delayed(const Duration(milliseconds: 20));
       }
     } catch (_) {
@@ -409,6 +512,7 @@ class AuraAudioRuntime {
     _generation++;
     _overlapping = false;
     _outgoingSource = null;
+    _incomingSource = null;
     _targetIndex = null;
     _targetUri = null;
     if (_incoming != null) {
@@ -421,6 +525,12 @@ class AuraAudioRuntime {
   Future<void> play() async {
     if (player.processingState == ProcessingState.completed) {
       await player.seek(Duration.zero);
+    }
+    final source = player.sequenceState.currentSource;
+    if (features.replayGainMode != ReplayGainMode.off && source != null) {
+      await _readReplayGain(source)
+          .timeout(const Duration(milliseconds: 350), onTimeout: () {});
+      await refreshOutputGain();
     }
     final milliseconds = features.fadeMilliseconds;
     if (milliseconds == 0) {
@@ -465,6 +575,8 @@ class AuraAudioRuntime {
 
   Future<void> dispose() async {
     _disposed = true;
+    playbackCache.removeListener(_syncPrefetch);
+    _prefetch.select(null);
     _handler?.detachLocale();
     _generation++;
     _fadeGeneration++;

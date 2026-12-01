@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:aura/audio_track.dart';
 import 'package:aura/offline_store.dart';
+import 'package:aura/replay_gain.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -10,7 +11,7 @@ import 'package:path/path.dart' show join;
 
 String pJoin(String a, String b) => join(a, b);
 
-const track = AudioTrack(
+final track = AudioTrack(
   id: 'song',
   title: 'Synthetic',
   artist: 'Artist',
@@ -18,6 +19,7 @@ const track = AudioTrack(
   year: 1998,
   durationMs: 1000,
   uri: 'aura://navidrome/server/song',
+  replayGain: ReplayGain.parse({'trackGain': -5.2, 'trackPeak': .9}),
 );
 
 void main() {
@@ -58,6 +60,12 @@ void main() {
       expect(await File.fromUri(path!).readAsBytes(), [1, 2, 3, 4]);
       expect((await restarted.cachedTracks()).single['uri'], track.uri);
       expect((await restarted.cachedTracks()).single['year'], 1998);
+      expect(
+        AudioTrack.fromMap((await restarted.cachedTracks()).single)
+            .replayGain
+            ?.trackGain,
+        -5.2,
+      );
       final manifests = dir.listSync().whereType<File>().where(
         (f) => f.path.endsWith('.json'),
       );

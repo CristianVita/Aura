@@ -53,6 +53,7 @@ class SettingsScreen extends StatelessWidget {
     this.onBackup,
     this.onGenerated,
     this.onOfflineFiles,
+    this.searchHistory,
     required this.onManageSources,
     required this.onScan,
     required this.isScanning,
@@ -61,6 +62,7 @@ class SettingsScreen extends StatelessWidget {
   final PlaybackSettingsController controls;
   final VoidCallback onFilters, onHistory, onManageSources, onScan;
   final VoidCallback? onBackup, onOfflineFiles, onGenerated;
+  final SearchHistoryStore? searchHistory;
   final bool filtersReady, isScanning;
   @override
   Widget build(BuildContext context) => ListView(
@@ -243,7 +245,8 @@ class SettingsScreen extends StatelessWidget {
                       onTap: () => Navigator.push<void>(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => const SearchPageSettings(),
+                          builder: (_) =>
+                              SearchPageSettings(history: searchHistory),
                         ),
                       ),
                     ),
@@ -318,8 +321,14 @@ class SettingsScreen extends StatelessWidget {
                     _SettingsRow(
                       icon: Icons.tune,
                       title: context.appStrings.uiDecodingAndTranscoding,
-                      onTap: null,
-                      pending: true,
+                      onTap: () => Navigator.push<void>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const _AudioFeatureSettings(
+                            page: _AudioFeaturePage.quality,
+                          ),
+                        ),
+                      ),
                     ),
                     _SettingsRow(
                       icon: Icons.compare_arrows,
@@ -329,6 +338,18 @@ class SettingsScreen extends StatelessWidget {
                         MaterialPageRoute(
                           builder: (_) => const _AudioFeatureSettings(
                             page: _AudioFeaturePage.transitions,
+                          ),
+                        ),
+                      ),
+                    ),
+                    _SettingsRow(
+                      icon: Icons.volume_up_outlined,
+                      title: 'ReplayGain',
+                      onTap: () => Navigator.push<void>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const _AudioFeatureSettings(
+                            page: _AudioFeaturePage.replayGain,
                           ),
                         ),
                       ),

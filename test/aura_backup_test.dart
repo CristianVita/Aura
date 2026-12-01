@@ -83,6 +83,7 @@ AuraBackup sampleBackup() => AuraBackup.capture(
     audioFeatures: const AudioFeatures(
       crossfadeSeconds: 3,
       pauseWhenDucked: true,
+      mobileBitrate: 128,
     ),
   ),
   PlaybackMemoryData(
@@ -177,6 +178,7 @@ void main() {
     expect(restored.saved.ratings['old'], 4.5);
     expect(restored.saved.audioFeatures.crossfadeSeconds, 3);
     expect(restored.saved.audioFeatures.pauseWhenDucked, isTrue);
+    expect(restored.saved.audioFeatures.mobileBitrate, 128);
     expect(restored.saved.starSize, RatingStarSize.large);
     expect(restored.memory.history.single.playCount, 3);
     expect(restored.memory.session, isNull);
@@ -314,6 +316,7 @@ void main() {
     expect(merged.starSize, RatingStarSize.medium);
     expect(merged.playbackSpeed, 1);
     expect(merged.audioFeatures.pauseWhenDucked, isFalse);
+    expect(merged.audioFeatures.mobileBitrate, 0);
     expect(
       plan.savedResult(merged, replace: false, settings: false).encode(),
       merged.encode(),
@@ -325,6 +328,7 @@ void main() {
     expect(replaced.starSize, RatingStarSize.large);
     expect(replaced.playbackSpeed, 1.5);
     expect(replaced.audioFeatures.pauseWhenDucked, isTrue);
+    expect(replaced.audioFeatures.mobileBitrate, 128);
   });
 
   test('history merge keeps latest timestamp/max count and preserves the current queue', () {

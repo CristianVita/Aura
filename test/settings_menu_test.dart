@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:aura/main.dart';
 import 'package:aura/playback_settings_controller.dart';
 import 'package:aura/saved_music.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
@@ -102,6 +103,41 @@ void main() {
         tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
         isFalse,
       );
+      expect(
+        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).onChanged,
+        isNotNull,
+      );
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      try {
+        await tester.ensureVisible(find.text('Focalizare audio'));
+        await tester.tap(find.text('Focalizare audio'));
+        await tester.pumpAndSettle();
+        expect(find.byType(SwitchListTile), findsNothing);
+        expect(
+          find.text('Această opțiune este disponibilă doar pe Android.'),
+          findsOneWidget,
+        );
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Decodare și transcodare'));
+      await tester.tap(find.text('Decodare și transcodare'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('quality-wifi')), findsOneWidget);
+      expect(find.byKey(const ValueKey('quality-mobile')), findsOneWidget);
+      expect(find.text('Originală'), findsNWidgets(2));
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('ReplayGain'));
+      await tester.tap(find.text('ReplayGain'));
+      await tester.pumpAndSettle();
+      expect(find.text('Oprit'), findsOneWidget);
+      expect(find.text('Pe piesă'), findsOneWidget);
+      expect(find.text('Pe album'), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
       await tester.pageBack();

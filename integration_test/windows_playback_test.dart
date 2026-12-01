@@ -1,6 +1,7 @@
 import 'package:aura/audio_runtime.dart';
 import 'package:aura/audio_features.dart';
 import 'package:aura/audio_track.dart';
+import 'package:aura/replay_gain.dart';
 import 'package:audio_service/audio_service.dart';
 
 import 'dart:io';
@@ -87,6 +88,7 @@ void main() {
             artist: '',
             album: '',
             durationMs: 6000,
+            replayGain: ReplayGain.parse({'trackGain': -6, 'trackPeak': .9}),
           ).toMediaItem(),
         ),
         AudioSource.file(
@@ -153,15 +155,27 @@ void main() {
       await controls.change(speed: 1);
       await player.setShuffleModeEnabled(false);
       await player.setLoopMode(LoopMode.off);
-      await runtime.changeFeatures(const AudioFeatures(crossfadeSeconds: 1));
-      await player.seek(const Duration(milliseconds: 4500), index: 0);
+      await runtime.changeFeatures(
+        const AudioFeatures(
+          crossfadeSeconds: 2,
+          replayGainMode: ReplayGainMode.track,
+        ),
+      );
+      await player.seek(Duration.zero, index: 0);
+      await player.currentIndexStream
+          .firstWhere((index) => index == 0)
+          .timeout(const Duration(seconds: 5));
+      await player.seek(const Duration(milliseconds: 3000));
+      await player.volumeStream
+          .firstWhere((gain) => (gain - .015036).abs() < .00001)
+          .timeout(const Duration(seconds: 5));
       final overlappingPlayback = player.play();
       await player.volumeStream
-          .firstWhere((gain) => gain < .029)
+          .firstWhere((gain) => gain < .014)
           .timeout(const Duration(seconds: 5));
       expect(runtime.transitioning, isTrue);
       expect(runtime.incomingPlaying, isTrue);
-      expect(player.volume, lessThan(.03));
+      expect(player.volume, lessThan(.014));
       await player.currentIndexStream
           .firstWhere((index) => index == 1)
           .timeout(const Duration(seconds: 6));
@@ -170,6 +184,7 @@ void main() {
       );
       expect(player.position.inMilliseconds, greaterThan(400));
       expect(runtime.incomingPlaying, isFalse);
+      expect(player.volume, closeTo(.03, .00001));
       await player.pause();
       await overlappingPlayback;
       await runtime.changeFeatures(

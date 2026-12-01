@@ -4,6 +4,8 @@ import 'app_strings.dart';
 import 'app_theme.dart';
 import 'library_preferences.dart';
 import 'saved_music.dart';
+import 'saved_music_ui.dart' show saveMusicAction;
+import 'search_history.dart';
 
 enum LibraryPageKind { library, albums, artists, genres }
 
@@ -17,6 +19,17 @@ String librarySectionLabel(BuildContext context, LibrarySection section) =>
       LibrarySection.sources => context.appStrings.librarySources,
       LibrarySection.genres => context.appStrings.libraryGenres,
     };
+
+String searchFieldLabel(BuildContext context, SearchField field) {
+  final strings = context.appStrings;
+  return switch (field) {
+    SearchField.title => strings.uiTitle,
+    SearchField.artist => strings.uiArtist,
+    SearchField.album => strings.uiAlbum,
+    SearchField.genre => strings.trackSortGenre,
+    SearchField.year => strings.trackSortYear,
+  };
+}
 
 class LibraryPageSettings extends StatefulWidget {
   const LibraryPageSettings({super.key, required this.page});
@@ -312,13 +325,15 @@ class _HomePageSettingsState extends State<HomePageSettings> {
 }
 
 class SearchPageSettings extends StatefulWidget {
-  const SearchPageSettings({super.key});
+  const SearchPageSettings({super.key, this.history});
+  final SearchHistoryStore? history;
   @override
   State<SearchPageSettings> createState() => _SearchPageSettingsState();
 }
 
 class _SearchPageSettingsState extends State<SearchPageSettings> {
   bool _busy = false;
+  bool _savingHistory = false;
   Future<void> _save(LibraryPagePreferences next) async {
     setState(() => _busy = true);
     try {
@@ -348,11 +363,7 @@ class _SearchPageSettingsState extends State<SearchPageSettings> {
           for (final field in SearchField.values)
             SwitchListTile(
               key: ValueKey('search-default-${field.name}'),
-              title: Text(switch (field) {
-                SearchField.title => strings.uiTitle,
-                SearchField.artist => strings.uiArtist,
-                SearchField.album => strings.uiAlbum,
-              }),
+              title: Text(searchFieldLabel(context, field)),
               value: prefs.searchFields.contains(field),
               onChanged:
                   enabled &&
@@ -377,6 +388,26 @@ class _SearchPageSettingsState extends State<SearchPageSettings> {
                 ? (value) => _save(prefs.copy(searchFavoritesOnly: value))
                 : null,
           ),
+          if (widget.history case final history?)
+            ListenableBuilder(
+              listenable: history,
+              builder: (context, _) => SwitchListTile(
+                key: const ValueKey('persistent-search-history'),
+                title: Text(strings.searchHistoryPersist),
+                subtitle: Text(strings.searchHistoryPersistDescription),
+                value: history.persistent,
+                onChanged: !history.ready || _savingHistory
+                    ? null
+                    : (value) async {
+                        setState(() => _savingHistory = true);
+                        await saveMusicAction(
+                          context,
+                          () => history.setPersistent(value),
+                        );
+                        if (mounted) setState(() => _savingHistory = false);
+                      },
+              ),
+            ),
           const SizedBox(height: 24),
           OutlinedButton.icon(
             key: const ValueKey('search-reset'),
@@ -385,7 +416,7 @@ class _SearchPageSettingsState extends State<SearchPageSettings> {
             onPressed: enabled
                 ? () => _save(
                     prefs.copy(
-                      searchFields: SearchField.values,
+                      searchFields: SearchField.defaults,
                       searchFavoritesOnly: false,
                     ),
                   )

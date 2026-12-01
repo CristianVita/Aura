@@ -7,6 +7,8 @@ enum _AudioFeaturePage {
   headset,
   notification,
   focus,
+  quality,
+  replayGain,
 }
 
 class _AudioFeatureSettings extends StatefulWidget {
@@ -52,27 +54,128 @@ class _AudioFeatureSettingsState extends State<_AudioFeatureSettings> {
           _AudioFeaturePage.notification =>
             context.appStrings.uiNotificationButtons,
           _AudioFeaturePage.focus => context.appStrings.uiAudioFocus,
+          _AudioFeaturePage.quality => context.appStrings.streamQualityTitle,
+          _AudioFeaturePage.replayGain => 'ReplayGain',
         }),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if (widget.page == _AudioFeaturePage.replayGain)
+            RadioGroup<ReplayGainMode>(
+              groupValue: features.replayGainMode,
+              onChanged: (mode) {
+                if (enabled &&
+                    mode != null &&
+                    mode != features.replayGainMode) {
+                  unawaited(_save(features.copy(replayGainMode: mode)));
+                }
+              },
+              child: _SettingsGroup(
+                title: context.appStrings.replayGainVolume,
+                children: [
+                  for (final mode in ReplayGainMode.values)
+                    RadioListTile<ReplayGainMode>(
+                      enabled: enabled,
+                      value: mode,
+                      title: Text(switch (mode) {
+                        ReplayGainMode.off => context.appStrings.uiOff,
+                        ReplayGainMode.track =>
+                          context.appStrings.replayGainTrack,
+                        ReplayGainMode.album =>
+                          context.appStrings.replayGainAlbum,
+                      }),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(context.appStrings.replayGainNotice),
+                  ),
+                ],
+              ),
+            ),
+          if (widget.page == _AudioFeaturePage.quality) ...[
+            _SettingsGroup(
+              title: context.appStrings.streamQualityTitle,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final wifi in [true, false]) ...[
+                        DropdownButtonFormField<int>(
+                          key: ValueKey(
+                            wifi ? 'quality-wifi' : 'quality-mobile',
+                          ),
+                          initialValue: wifi
+                              ? features.wifiBitrate
+                              : features.mobileBitrate,
+                          decoration: InputDecoration(
+                            labelText: wifi
+                                ? context.appStrings.streamQualityWifi
+                                : context.appStrings.streamQualityMobile,
+                            prefixIcon: Icon(
+                              wifi
+                                  ? Icons.wifi_rounded
+                                  : Icons.signal_cellular_alt_rounded,
+                            ),
+                          ),
+                          items: [
+                            for (final bitrate in [
+                              0,
+                              64,
+                              96,
+                              128,
+                              192,
+                              256,
+                              320,
+                            ])
+                              DropdownMenuItem(
+                                value: bitrate,
+                                child: Text(
+                                  bitrate == 0
+                                      ? context.appStrings.streamQualityOriginal
+                                      : '$bitrate kbps',
+                                ),
+                              ),
+                          ],
+                          onChanged: !enabled
+                              ? null
+                              : (value) {
+                                  if (value == null) return;
+                                  _save(
+                                    wifi
+                                        ? features.copy(wifiBitrate: value)
+                                        : features.copy(mobileBitrate: value),
+                                  );
+                                },
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                      Text(context.appStrings.streamQualityNotice),
+                      const SizedBox(height: 12),
+                      Text(context.appStrings.streamQualityServerNotice),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
           if (widget.page == _AudioFeaturePage.focus)
             _SettingsGroup(
               title: context.appStrings.uiAudioFocus,
               children: [
-                SwitchListTile(
-                  title: Text(context.appStrings.focusPauseForInterruption),
-                  subtitle: Text(context.appStrings.focusPauseDescription),
-                  value: features.pauseWhenDucked,
-                  onChanged:
-                      enabled &&
-                          !kIsWeb &&
-                          defaultTargetPlatform == TargetPlatform.android
-                      ? (value) => _save(features.copy(pauseWhenDucked: value))
-                      : null,
-                ),
-                if (kIsWeb || defaultTargetPlatform != TargetPlatform.android)
+                if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
+                  SwitchListTile(
+                    title: Text(context.appStrings.focusPauseForInterruption),
+                    subtitle: Text(context.appStrings.focusPauseDescription),
+                    value: features.pauseWhenDucked,
+                    onChanged: enabled
+                        ? (value) =>
+                              _save(features.copy(pauseWhenDucked: value))
+                        : null,
+                  )
+                else
                   Padding(
                     padding: const EdgeInsets.all(16),
                     child: Text(context.appStrings.focusAndroidOnly),

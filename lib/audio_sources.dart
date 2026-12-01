@@ -6,6 +6,21 @@ import 'cached_playback_source.dart';
 import 'navidrome.dart';
 import 'playback_cache.dart';
 
+Future<AudioSource> sourceForCrossfade(
+  IndexedAudioSource queued,
+  AudioTrack track,
+) async {
+  // Two players need separate source instances, but must use the same stream.
+  if (queued is UriAudioSource) {
+    return AudioSource.uri(
+      queued.uri,
+      headers: queued.headers,
+      tag: queued.tag,
+    );
+  }
+  return sourceForTrack(track);
+}
+
 Future<AudioSource> sourceForTrack(
   AudioTrack track, {
   AudioLibrary library = const AudioLibrary(),

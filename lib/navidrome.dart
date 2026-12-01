@@ -1,5 +1,6 @@
 import 'app_language.dart';
 import 'audio_track.dart';
+import 'replay_gain.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -220,6 +221,7 @@ class NavidromeClient {
             'durationMs': ((song['duration'] as num? ?? 0) * 1000).round(),
             'folder': 'Navidrome · ${server.name}',
             'modifiedSeconds': 0,
+            'replayGain': ?ReplayGain.parse(song['replayGain'])?.toJson(),
           };
         }
       }

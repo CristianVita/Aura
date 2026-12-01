@@ -146,6 +146,7 @@ class BackgroundDownloads extends ChangeNotifier {
     'coverId': t.coverId,
     'genre': t.genre,
     'year': t.year,
+    'replayGain': ?t.replayGain?.toJson(),
   };
   bool _eligible(AudioTrack t) {
     final u = Uri.tryParse(t.uri);

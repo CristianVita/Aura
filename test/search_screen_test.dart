@@ -2,6 +2,7 @@ import 'package:aura/audio_track.dart';
 import 'package:aura/main.dart';
 import 'package:aura/library_preferences.dart';
 import 'package:aura/saved_music.dart';
+import 'package:aura/search_history.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,6 +16,8 @@ const tracks = [
     title: 'Ocean',
     artist: 'Band',
     album: 'Blue',
+    genre: 'Post-rock',
+    year: 2014,
     durationMs: 1000,
   ),
   AudioTrack(
@@ -129,11 +132,10 @@ void main() {
   );
 
   testWidgets(
-    'confirmed recent searches can be reused and removed without changing music',
+    'genre is opt-in and year matches an exact known metadata value',
     (tester) async {
       final store = SavedMusicStore(MemorySavedMusicStorage());
       await store.load();
-      final recent = <String>[];
       await tester.pumpWidget(
         SavedMusicScope(
           store: store,
@@ -141,7 +143,54 @@ void main() {
             home: Scaffold(
               body: SearchScreen(
                 tracks: tracks,
-                recentQueries: recent,
+                isScanning: false,
+                onAddSource: () {},
+                onTrackSelected: (_, _) async {},
+              ),
+            ),
+          ),
+        ),
+      );
+      final input = find.byType(TextField);
+      await tester.enterText(input, 'ROCK');
+      await tester.pumpAndSettle();
+      expect(find.text('0 rezultate'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilterChip, 'Gen'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 rezultat'), findsOneWidget);
+      expect(find.text('Ocean'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(FilterChip, 'An (metadate)'));
+      await tester.enterText(input, '2014');
+      await tester.pumpAndSettle();
+      expect(find.text('Ocean'), findsOneWidget);
+      for (final query in ['201', '0']) {
+        await tester.enterText(input, query);
+        await tester.pumpAndSettle();
+        expect(find.text('0 rezultate'), findsOneWidget);
+      }
+      await tester.pumpWidget(const SizedBox());
+      store.dispose();
+    },
+  );
+
+  testWidgets(
+    'confirmed recent searches can be reused and removed without changing music',
+    (tester) async {
+      final store = SavedMusicStore(MemorySavedMusicStorage());
+      await store.load();
+      final history = SearchHistoryStore(
+        directory: () async => throw UnsupportedError('No device storage'),
+      );
+      await history.load();
+      await tester.pumpWidget(
+        SavedMusicScope(
+          store: store,
+          child: MaterialApp(
+            home: Scaffold(
+              body: SearchScreen(
+                tracks: tracks,
+                searchHistory: history,
                 isScanning: false,
                 onAddSource: () {},
                 onTrackSelected: (_, index) async {},
@@ -153,7 +202,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'Ocean');
       await tester.testTextInput.receiveAction(TextInputAction.search);
       await tester.pumpAndSettle();
-      expect(recent, ['Ocean']);
+      expect(history.queries, ['Ocean']);
       await tester.tap(find.byTooltip('Șterge căutarea'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Ocean'));
@@ -163,9 +212,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Elimină căutarea Ocean'));
       await tester.pumpAndSettle();
-      expect(recent, isEmpty);
+      expect(history.queries, isEmpty);
       expect(store.data.favorites, isEmpty);
       await tester.pumpWidget(const SizedBox());
+      history.dispose();
       store.dispose();
     },
   );

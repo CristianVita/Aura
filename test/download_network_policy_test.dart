@@ -46,18 +46,25 @@ void main() {
       final p = DownloadNetworkPolicy(directory: () async => dir);
       await p.load();
       expect(p.mode, DownloadNetworkMode.wifiOnly);
+      expect(p.downloadBitrate, 0);
       expect(await p.allowed(), isFalse);
       state = ['wifi'];
       expect(await p.allowed(), isTrue);
       state = ['wifi', 'other'];
       expect(await p.allowed(), isFalse);
       state = ['mobile'];
-      await p.setMode(DownloadNetworkMode.anyNetwork);
+      await Future.wait([
+        p.setMode(DownloadNetworkMode.anyNetwork),
+        p.setDownloadBitrate(96),
+        p.setAutoFavorites(true),
+      ]);
       expect(await p.allowed(), isTrue);
       p.dispose();
       final restored = DownloadNetworkPolicy(directory: () async => dir);
       await restored.load();
       expect(restored.mode, DownloadNetworkMode.anyNetwork);
+      expect(restored.downloadBitrate, 96);
+      expect(restored.autoFavorites, isTrue);
       expect(await restored.allowed(), isTrue);
       restored.dispose();
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

@@ -9,6 +9,13 @@ class OfflineMediaUsage {
 }
 
 abstract class OfflineStorage extends ChangeNotifier {
+  bool get supportsMoving => false;
+  bool get moving => false;
+  Future<String> storagePath() async => throw UnsupportedError('Unavailable');
+  Future<bool> moveStorage(
+    String? destination, {
+    required bool Function() canMove,
+  }) async => throw UnsupportedError('Unavailable');
   bool busy(String uri);
   Future<bool> hasRecord(String uri);
   Future<Uri?> localUri(String uri);
@@ -16,5 +23,9 @@ abstract class OfflineStorage extends ChangeNotifier {
   Future<OfflineMediaUsage> mediaUsage() async =>
       throw UnsupportedError('Unavailable');
   Future<void> download(AudioTrack track);
+  Future<void> redownload(
+    AudioTrack track, {
+    required bool Function() canReplace,
+  }) async => throw UnsupportedError('Unavailable');
   Future<void> remove(String uri);
 }

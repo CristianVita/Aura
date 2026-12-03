@@ -14,10 +14,21 @@ class AudioFeatures {
     this.wifiBitrate = 0,
     this.mobileBitrate = 0,
     this.replayGainMode = ReplayGainMode.off,
+    this.showPlayerVolume = false,
+    this.showMiniPrevious = false,
+    this.showMiniFavorite = true,
+    this.showMiniNext = true,
+    this.miniSwipeToSkip = false,
+    this.showMiniProgress = true,
+    this.restoreQueueOnLaunch = true,
   });
   final int crossfadeSeconds, fadeMilliseconds;
   final int wifiBitrate, mobileBitrate;
   final ReplayGainMode replayGainMode;
+  final bool showPlayerVolume;
+  final bool showMiniPrevious, showMiniFavorite, showMiniNext;
+  final bool miniSwipeToSkip;
+  final bool showMiniProgress, restoreQueueOnLaunch;
   final bool equalizerEnabled,
       seekButtons,
       headsetSeek,
@@ -38,6 +49,13 @@ class AudioFeatures {
     int? wifiBitrate,
     int? mobileBitrate,
     ReplayGainMode? replayGainMode,
+    bool? showPlayerVolume,
+    bool? showMiniPrevious,
+    bool? showMiniFavorite,
+    bool? showMiniNext,
+    bool? miniSwipeToSkip,
+    bool? showMiniProgress,
+    bool? restoreQueueOnLaunch,
   }) => AudioFeatures(
     crossfadeSeconds: crossfadeSeconds ?? this.crossfadeSeconds,
     fadeMilliseconds: fadeMilliseconds ?? this.fadeMilliseconds,
@@ -51,6 +69,13 @@ class AudioFeatures {
     wifiBitrate: wifiBitrate ?? this.wifiBitrate,
     mobileBitrate: mobileBitrate ?? this.mobileBitrate,
     replayGainMode: replayGainMode ?? this.replayGainMode,
+    showPlayerVolume: showPlayerVolume ?? this.showPlayerVolume,
+    showMiniPrevious: showMiniPrevious ?? this.showMiniPrevious,
+    showMiniFavorite: showMiniFavorite ?? this.showMiniFavorite,
+    showMiniNext: showMiniNext ?? this.showMiniNext,
+    miniSwipeToSkip: miniSwipeToSkip ?? this.miniSwipeToSkip,
+    showMiniProgress: showMiniProgress ?? this.showMiniProgress,
+    restoreQueueOnLaunch: restoreQueueOnLaunch ?? this.restoreQueueOnLaunch,
   );
   Map<String, Object> toJson() => {
     'crossfadeSeconds': crossfadeSeconds,
@@ -65,6 +90,13 @@ class AudioFeatures {
     'wifiBitrate': wifiBitrate,
     'mobileBitrate': mobileBitrate,
     'replayGainMode': replayGainMode.name,
+    'showPlayerVolume': showPlayerVolume,
+    'showMiniPrevious': showMiniPrevious,
+    'showMiniFavorite': showMiniFavorite,
+    'showMiniNext': showMiniNext,
+    'miniSwipeToSkip': miniSwipeToSkip,
+    'showMiniProgress': showMiniProgress,
+    'restoreQueueOnLaunch': restoreQueueOnLaunch,
   };
   factory AudioFeatures.fromJson(Map<String, dynamic> value) {
     final seconds = value['crossfadeSeconds'] ?? 0,
@@ -104,6 +136,13 @@ class AudioFeatures {
       wifiBitrate: wifi,
       mobileBitrate: mobile,
       replayGainMode: ReplayGainMode.values.byName(replayGain as String),
+      showPlayerVolume: value['showPlayerVolume'] as bool? ?? false,
+      showMiniPrevious: value['showMiniPrevious'] as bool? ?? false,
+      showMiniFavorite: value['showMiniFavorite'] as bool? ?? true,
+      showMiniNext: value['showMiniNext'] as bool? ?? true,
+      miniSwipeToSkip: value['miniSwipeToSkip'] as bool? ?? false,
+      showMiniProgress: value['showMiniProgress'] as bool? ?? true,
+      restoreQueueOnLaunch: value['restoreQueueOnLaunch'] as bool? ?? true,
     );
   }
 }

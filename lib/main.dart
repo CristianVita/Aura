@@ -3,11 +3,13 @@ import 'app_strings.dart';
 import 'audio_library.dart';
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'audio_runtime.dart';
 import 'app_theme.dart';
@@ -39,6 +41,7 @@ import 'saved_music_ui.dart';
 import 'search_history.dart';
 import 'playback_queue.dart';
 import 'player_skip_button.dart';
+import 'mini_player_swipe.dart';
 import 'player_quick_actions.dart';
 import 'playback_settings_controller.dart';
 import 'replay_gain.dart';
@@ -58,6 +61,7 @@ import 'diagnostic_journal.dart';
 import 'offline_media_settings.dart';
 import 'playback_cache.dart';
 import 'download_network_settings.dart';
+import 'favorite_downloads.dart';
 import 'offline_album_ui.dart';
 import 'rename_filename.dart';
 import 'rename_file_dialog.dart';
@@ -103,6 +107,30 @@ late final AuraAudioRuntime _audioRuntime;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final carRuntime = Completer<AuraAudioRuntime?>();
+  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+    const MethodChannel('com.example.symphonium_clone/car_media')
+        .setMethodCallHandler((call) async {
+          if (call.method != 'getChildren') return null;
+          final args = call.arguments as Map;
+          final runtime = await carRuntime.future;
+          final items = await runtime?.browseCar(
+            args['parentId'] as String,
+            page: args['page'] as int?,
+            pageSize: args['size'] as int?,
+          );
+          return [
+            for (final item in items ?? const [])
+              {
+                'id': item.id,
+                'title': item.title,
+                'artist': item.artist,
+                'album': item.album,
+                'playable': item.playable,
+              },
+          ];
+        });
+  }
   AppText.useLocale(
     resolveAuraLocale(
       AppLanguage.system,
@@ -123,6 +151,7 @@ Future<void> main() async {
       );
     }
   } catch (_) {
+    carRuntime.complete(null);
     runApp(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -166,7 +195,13 @@ Future<void> main() async {
     ),
   );
   _audioRuntime = AuraAudioRuntime(store);
-  await _audioRuntime.initializeService();
+  try {
+    await _audioRuntime.initializeService();
+    carRuntime.complete(_audioRuntime);
+  } catch (_) {
+    carRuntime.complete(null);
+    rethrow;
+  }
   runApp(const SoundLibraryApp());
 }
 
@@ -201,6 +236,7 @@ class PlayerShell extends StatefulWidget {
 }
 
 class _PlayerShellState extends State<PlayerShell> {
+  FavoriteDownloads? _favoriteDownloads;
   final AudioPlayer _player = _audioRuntime.player;
   PlaybackSettingsController? _playbackSettings;
   final _memory = PlaybackMemoryStore(DevicePlaybackMemoryStorage());
@@ -248,6 +284,16 @@ class _PlayerShellState extends State<PlayerShell> {
   void initState() {
     super.initState();
     unawaited(_searchHistory.load());
+    if (_audioRuntime.isAndroid || AudioLibrary.isWindows) {
+      _favoriteDownloads = FavoriteDownloads(
+        saved: _audioRuntime.store,
+        offline: AudioLibrary.offline,
+        policy: AudioLibrary.downloadNetwork,
+        loadTracks: () async => (await AudioLibrary.navidrome.cachedTracks())
+            .map(AudioTrack.fromMap)
+            .toList(growable: false),
+      );
+    }
     _selectedTab = _audioRuntime.store.data.navigation.start.index;
     _resetLibraryLanding(_audioRuntime.store.data.navigation.libraryLanding);
     _memory.addListener(_memoryChanged);
@@ -409,7 +455,13 @@ class _PlayerShellState extends State<PlayerShell> {
             .map(AudioTrack.fromMap)
             .toList(growable: false);
       });
-      if (restorePlayback) await _memoryController.initialize(_allTracks);
+      if (restorePlayback) {
+        await _memoryController.initialize(
+          _allTracks,
+          restoreQueue:
+              _audioRuntime.store.data.audioFeatures.restoreQueueOnLaunch,
+        );
+      }
     } on MissingPluginException {
       // Other platforms will provide their own library storage adapter.
     } catch (_) {
@@ -627,12 +679,7 @@ class _PlayerShellState extends State<PlayerShell> {
     FocusManager.instance.primaryFocus?.unfocus();
     _memoryController.beginQueueChange();
     try {
-      await _player.pause();
-      await _player.setAudioSources(
-        await _audioRuntime.sourcesForQueue(queue),
-        initialIndex: index,
-        initialPosition: Duration.zero,
-      );
+      await _audioRuntime.loadQueue(queue, index);
       _memoryController.endQueueChange();
       await _memoryController.flush();
       await _audioRuntime.play();
@@ -645,6 +692,17 @@ class _PlayerShellState extends State<PlayerShell> {
 
   bool _canRemoveOffline(String uri) =>
       !_player.sequence.any((source) => audioTrackOf(source)?.uri == uri);
+
+  bool _canMoveOfflineStorage() =>
+      !backgroundDownloads.running &&
+      !backgroundDownloads.starting &&
+      !_player.sequence.any(
+        (source) =>
+            source is UriAudioSource &&
+            source.uri.scheme == 'file' &&
+            (audioTrackOf(source)?.uri.startsWith('aura://navidrome/') ??
+                false),
+      );
 
   Future<void> _playOfflineTrack(AudioTrack track, Uri local) async {
     FocusManager.instance.primaryFocus?.unfocus();
@@ -678,6 +736,7 @@ class _PlayerShellState extends State<PlayerShell> {
   @override
   void dispose() {
     _albumSearch.dispose();
+    _favoriteDownloads?.dispose();
     _searchHistory.dispose();
     _playbackSettings?.dispose();
     _memoryController.dispose();
@@ -1035,6 +1094,7 @@ class _PlayerShellState extends State<PlayerShell> {
             ),
           ),
           onOfflineFiles: _openOfflineFiles,
+          canMoveOfflineStorage: _canMoveOfflineStorage,
           controls: _playbackSettings!,
           sourceSummary: _selectedFolders == null
               ? context.appStrings.allFoldersSummary(_tracks.length)
@@ -2180,110 +2240,162 @@ class _MiniPlayer extends StatelessWidget {
   final AudioPlayer player;
   final VoidCallback onTap;
 
+  Future<void> _swipeToSkip(BuildContext context, bool next) async {
+    if (next ? !player.hasNext : !player.hasPrevious) return;
+    try {
+      await _audioRuntime.skip(next);
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.appStrings.uiPlaybackIsUnavailable)),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final features = SavedMusicScope.of(context).data.audioFeatures;
+    final info = Row(
+      children: [
+        TrackArtwork(
+          uri: track.artworkUri.toString(),
+          cacheKey: track.artworkKey,
+          album: track.artworkAlbum,
+          size: 42,
+          radius: 6,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                track.displayTitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                track.displayArtist,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: context.auraMuted, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    final buttons = [
+      if (features.showMiniPrevious)
+        PlayerSkipButton(
+          next: false,
+          enabled: player.hasPrevious,
+          onSkip: _audioRuntime.skip,
+          color: context.auraMuted,
+        ),
+      StreamBuilder<PlayerState>(
+        stream: player.playerStateStream,
+        initialData: player.playerState,
+        builder: (context, snapshot) {
+          final isPlaying =
+              (snapshot.data?.playing ?? false) &&
+              snapshot.data?.processingState != ProcessingState.completed;
+          return IconButton(
+            tooltip: isPlaying
+                ? context.appStrings.uiPause
+                : context.appStrings.previewButton,
+            onPressed: () => _togglePlayback(context, player),
+            icon: Icon(
+              isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+              color: context.auraAccent,
+              size: 30,
+            ),
+          );
+        },
+      ),
+      if (features.showMiniFavorite)
+        SavedTrackActions(track: track, showPlaylist: false),
+      if (features.showMiniNext)
+        PlayerSkipButton(
+          next: true,
+          enabled: player.hasNext,
+          onSkip: _audioRuntime.skip,
+          color: context.auraMuted,
+        ),
+    ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
       child: Material(
         color: context.auraAccent.withValues(alpha: .12),
         borderRadius: BorderRadius.circular(12),
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 3, 4, 0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    TrackArtwork(
-                      uri: track.artworkUri.toString(),
-                      cacheKey: track.artworkKey,
-                      album: track.artworkAlbum,
-                      size: 42,
-                      radius: 6,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+        child: MiniPlayerSwipe(
+          onSkip: features.miniSwipeToSkip
+              ? (next) => _swipeToSkip(context, next)
+              : null,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 3, 4, 0),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final titleWidth = MediaQuery.textScalerOf(context)
+                          .scale(80);
+                      final minimumWidth =
+                          54 + 48 * buttons.length + titleWidth;
+                      if (constraints.maxWidth >= minimumWidth) {
+                        return Row(
+                          children: [
+                            Expanded(child: info),
+                            ...buttons,
+                          ],
+                        );
+                      }
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          Text(
-                            track.displayTitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            track.displayArtist,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: context.auraMuted,
-                              fontSize: 12,
-                            ),
-                          ),
+                          info,
+                          Wrap(children: buttons),
                         ],
-                      ),
-                    ),
-                    StreamBuilder<PlayerState>(
-                      stream: player.playerStateStream,
-                      builder: (context, snapshot) {
-                        final isPlaying =
-                            (snapshot.data?.playing ?? false) &&
-                            snapshot.data?.processingState !=
-                                ProcessingState.completed;
-                        return IconButton(
-                          tooltip: isPlaying
-                              ? context.appStrings.uiPause
-                              : context.appStrings.previewButton,
-                          onPressed: () => _togglePlayback(context, player),
-                          icon: Icon(
-                            isPlaying
-                                ? Icons.pause_rounded
-                                : Icons.play_arrow_rounded,
-                            color: context.auraAccent,
-                            size: 30,
-                          ),
+                      );
+                    },
+                  ),
+                  if (features.showMiniProgress)
+                    StreamBuilder<Duration>(
+                      stream: player.positionStream,
+                      builder: (context, positionSnapshot) {
+                        final position = positionSnapshot.data ?? Duration.zero;
+                        return StreamBuilder<Duration?>(
+                          stream: player.durationStream,
+                          builder: (context, durationSnapshot) {
+                            final total =
+                                durationSnapshot.data?.inMilliseconds ?? 0;
+                            final value = total <= 0
+                                ? 0.0
+                                : (position.inMilliseconds / total).clamp(
+                                    0.0,
+                                    1.0,
+                                  );
+                            return LinearProgressIndicator(
+                              value: value,
+                              minHeight: 2,
+                              backgroundColor: context.auraOnSurface.withValues(
+                                alpha: 0.08,
+                              ),
+                              color: context.auraAccent,
+                            );
+                          },
                         );
                       },
                     ),
-                    SavedTrackActions(track: track, showPlaylist: false),
-                    PlayerSkipButton(
-                      next: true,
-                      enabled: player.hasNext,
-                      onSkip: _audioRuntime.skip,
-                      color: context.auraMuted,
-                    ),
-                  ],
-                ),
-                StreamBuilder<Duration>(
-                  stream: player.positionStream,
-                  builder: (context, positionSnapshot) {
-                    final position = positionSnapshot.data ?? Duration.zero;
-                    return StreamBuilder<Duration?>(
-                      stream: player.durationStream,
-                      builder: (context, durationSnapshot) {
-                        final total =
-                            durationSnapshot.data?.inMilliseconds ?? 0;
-                        final value = total <= 0
-                            ? 0.0
-                            : (position.inMilliseconds / total).clamp(0.0, 1.0);
-                        return LinearProgressIndicator(
-                          value: value,
-                          minHeight: 2,
-                          backgroundColor: context.auraOnSurface.withValues(
-                            alpha: 0.08,
-                          ),
-                          color: context.auraAccent,
-                        );
-                      },
-                    );
-                  },
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -2328,40 +2440,16 @@ class _NowPlayingSheet extends StatelessWidget {
                   child: Text(context.appStrings.uiTheQueueIsEmpty),
                 );
               }
-              return Column(
+              final panel = Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Center(
-                    child: Container(
-                      width: 38,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: context.auraMuted.withValues(alpha: .4),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Center(
-                    child: TrackArtwork(
-                      uri: track.artworkUri.toString(),
-                      cacheKey: track.artworkKey,
-                      album: track.artworkAlbum,
-                      size: (MediaQuery.sizeOf(context).width - 48).clamp(
-                        180.0,
-                        380.0,
-                      ),
-                      radius: 12,
-                      fallbackIcon: Icons.graphic_eq_rounded,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
                   Row(
                     children: [
                       Expanded(
                         child: Text(
                           track.displayTitle,
+                          key: const ValueKey('now-playing-title'),
                           textAlign: TextAlign.start,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -2522,7 +2610,69 @@ class _NowPlayingSheet extends StatelessWidget {
                   ),
                   const SizedBox(height: 18),
                   PlaybackOptions(player: player),
+                  if (SavedMusicScope.of(context)
+                      .data
+                      .audioFeatures
+                      .showPlayerVolume)
+                    _PlayerVolumeControl(controls: controls),
                   _PlaybackQuickSettings(controls: controls),
+                ],
+              );
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 38,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: context.auraMuted.withValues(alpha: .4),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final viewport = MediaQuery.sizeOf(context);
+                      final width = constraints.maxWidth;
+                      final wideCover = math.min(
+                        320.0,
+                        math.min(width * .36, viewport.height * .58),
+                      );
+                      final panelWidth = math.max(
+                        320.0,
+                        MediaQuery.textScalerOf(context).scale(240),
+                      );
+                      final sideBySide =
+                          viewport.width > viewport.height &&
+                          width >= 560 &&
+                          width - wideCover - 24 >= panelWidth;
+                      final cover = TrackArtwork(
+                        key: const ValueKey('now-playing-artwork'),
+                        uri: track.artworkUri.toString(),
+                        cacheKey: track.artworkKey,
+                        album: track.artworkAlbum,
+                        size: sideBySide ? wideCover : math.min(width, 380.0),
+                        radius: 12,
+                        fallbackIcon: Icons.graphic_eq_rounded,
+                      );
+                      if (sideBySide) {
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            cover,
+                            const SizedBox(width: 24),
+                            Expanded(child: panel),
+                          ],
+                        );
+                      }
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [cover, const SizedBox(height: 20), panel],
+                      );
+                    },
+                  ),
                 ],
               );
             },

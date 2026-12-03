@@ -450,6 +450,38 @@ class SavedMusicStore extends ChangeNotifier {
         data.copy(audioFeatures: AudioFeatures.fromJson(features.toJson())),
   );
 
+  Future<void> setMiniPlayerButtons({
+    bool? previous,
+    bool? favorite,
+    bool? next,
+  }) => _update(
+    (data) => data.copy(
+      audioFeatures: data.audioFeatures.copy(
+        showMiniPrevious: previous,
+        showMiniFavorite: favorite,
+        showMiniNext: next,
+      ),
+    ),
+  );
+
+  Future<void> setMiniPlayerSwipe(bool value) => _update(
+    (data) => data.copy(
+      audioFeatures: data.audioFeatures.copy(miniSwipeToSkip: value),
+    ),
+  );
+
+  Future<void> setAdvancedDisplayAndPlayback({
+    bool? showMiniProgress,
+    bool? restoreQueueOnLaunch,
+  }) => _update(
+    (data) => data.copy(
+      audioFeatures: data.audioFeatures.copy(
+        showMiniProgress: showMiniProgress,
+        restoreQueueOnLaunch: restoreQueueOnLaunch,
+      ),
+    ),
+  );
+
   String _validName(String name) {
     final trimmed = name.trim();
     if (trimmed.isEmpty || trimmed.length > 80) {

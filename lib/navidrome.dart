@@ -384,11 +384,16 @@ class NavidromeRepository {
   }
 
   Future<({http.StreamedResponse response, void Function() close})>
-  openDownload(Uri uri) async {
+  openDownload(
+    Uri uri, {
+    NavidromeStreamQuality quality = const NavidromeStreamQuality.original(),
+  }) async {
     final client = clientFactory(await _server(uri));
     try {
-      final request = http.Request('GET', client.stream(uri.pathSegments.last))
-        ..followRedirects = false;
+      final request = http.Request(
+        'GET',
+        client.stream(uri.pathSegments.last, quality: quality),
+      )..followRedirects = false;
       final response = await client._client
           .send(request)
           .timeout(const Duration(seconds: 20));

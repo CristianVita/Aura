@@ -9,9 +9,11 @@ import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 
 import 'audio_features.dart';
+import 'audio_library.dart';
 import 'audio_sources.dart';
 import 'audio_track.dart';
 import 'cached_playback_source.dart';
+import 'car_media_catalog.dart';
 import 'playback_cache.dart';
 import 'playback_prefetch.dart';
 import 'replay_gain.dart';
@@ -101,6 +103,7 @@ class AuraAudioRuntime {
   late final AndroidEqualizer? equalizer;
   AudioPlayer? _incoming;
   AuraMediaHandler? _handler;
+  Future<void> _queueLoad = Future.value();
   AndroidEqualizer? _incomingEqualizer;
   final _subscriptions = <StreamSubscription<dynamic>>[];
   Timer? _ticker;
@@ -129,6 +132,53 @@ class AuraAudioRuntime {
       tracks.map((track) => sourceForTrack(track, quality: quality)),
     );
   }
+
+  Future<void> loadQueue(List<AudioTrack> tracks, int index) {
+    final next = _queueLoad.then((_) async {
+      await player.pause();
+      await player.setAudioSources(
+        await sourcesForQueue(tracks),
+        initialIndex: index,
+        initialPosition: Duration.zero,
+      );
+    });
+    _queueLoad = next.then<void>((_) {}, onError: (Object _, StackTrace _) {});
+    return next;
+  }
+
+  Future<CarMediaCatalog> _loadCarCatalog() async {
+    const library = AudioLibrary();
+    final rows = await library.invokeListMethod<Object?>('loadDeviceLibrary');
+    final folders = (await library.invokeListMethod<String>(
+      'loadSourceFolders',
+    ))?.toSet();
+    final saved = store.data;
+    return CarMediaCatalog(
+      tracks: (rows ?? const [])
+          .whereType<Map<Object?, Object?>>()
+          .map(AudioTrack.fromMap)
+          .where((track) {
+            final uri = Uri.tryParse(track.uri);
+            return uri?.scheme == 'content' &&
+                uri?.authority == 'media' &&
+                (folders == null || folders.contains(track.folder));
+          })
+          .map(saved.displayTrack),
+      favoriteUris: saved.favorites,
+      allTracksLabel: AppText.current.landingTracks,
+      favoritesLabel: AppText.current.landingFavorites,
+    );
+  }
+
+  Future<List<MediaItem>> browseCar(
+    String parentId, {
+    int? page,
+    int? pageSize,
+  }) async => (await _loadCarCatalog()).browse(
+    parentId,
+    page: page == -1 ? null : page,
+    pageSize: pageSize == -1 ? null : pageSize,
+  );
 
   double get baseVolume => _volumeFor(player.sequenceState.currentSource);
 
@@ -664,6 +714,7 @@ class AuraMediaHandler extends BaseAudioHandler {
           MediaAction.seekBackward,
           MediaAction.setRepeatMode,
           MediaAction.setShuffleMode,
+          if (runtime.isAndroid) MediaAction.playFromMediaId,
         },
         processingState: switch (player.processingState) {
           ProcessingState.idle => AudioProcessingState.idle,
@@ -693,6 +744,35 @@ class AuraMediaHandler extends BaseAudioHandler {
 
   @override
   Future<void> play() => runtime.play();
+  @override
+  Future<void> playFromMediaId(
+    String mediaId, [
+    Map<String, dynamic>? extras,
+  ]) async {
+    if (!runtime.isAndroid ||
+        !mediaId.startsWith('track:') ||
+        mediaId.length != 70) {
+      return;
+    }
+    try {
+      final track = (await runtime._loadCarCatalog()).trackForId(mediaId);
+      if (track != null) {
+        await runtime.loadQueue([track], 0);
+        await runtime.play();
+        return;
+      }
+    } catch (_) {
+      // Report a localized error without forwarding source details to the host.
+    }
+    playbackState.add(
+      playbackState.value.copyWith(
+        processingState: AudioProcessingState.error,
+        errorCode: 1,
+        errorMessage: AppText.current.uiPlaybackIsUnavailable,
+      ),
+    );
+  }
+
   @override
   Future<void> pause() => runtime.pause();
   @override

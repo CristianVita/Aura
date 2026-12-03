@@ -30,7 +30,16 @@ class AudioLibrary {
   );
   static final downloadNetwork = DownloadNetworkPolicy();
   static final offline = OfflineStore(
-    open: navidrome.openDownload,
+    open: (uri) async {
+      await downloadNetwork.load();
+      final bitrate = downloadNetwork.downloadBitrate;
+      return navidrome.openDownload(
+        uri,
+        quality: bitrate == 0
+            ? const NavidromeStreamQuality.original()
+            : NavidromeStreamQuality.limited(bitrate),
+      );
+    },
     networkGuard: downloadNetwork,
   );
   static bool get isWindows =>

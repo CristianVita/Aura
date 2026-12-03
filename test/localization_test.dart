@@ -89,6 +89,20 @@ void main() {
             isNot(reference['languageHelp']),
             reason: language,
           );
+          for (final key in [
+            'coverOnlinePrivacy',
+            'generatedDiagnosticNotice',
+            'offlineNetworkExplanation',
+            'backgroundNotice',
+            'playbackCacheDescription',
+            'supportPublicNotice',
+          ]) {
+            expect(
+              catalog[key],
+              isNot(reference[key]),
+              reason: '$language/$key',
+            );
+          }
         }
         for (final count in [0, 1, 2, 5, 21]) {
           expect(strings.groupTracks(count), isNotEmpty);
@@ -250,9 +264,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(store.data.language, AppLanguage.en);
       expect(
-        find.text(
-          'Could not save the language change. Try again.',
-        ),
+        find.text('Could not save the language change. Try again.'),
         findsOneWidget,
       );
       await tester.pump(const Duration(seconds: 5));

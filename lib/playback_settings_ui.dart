@@ -133,6 +133,62 @@ class _SleepTimerSheetState extends State<_SleepTimerSheet> {
 
 enum PlaybackSettingsSection { all, output, playback, timer }
 
+class _PlayerVolumeControl extends StatefulWidget {
+  const _PlayerVolumeControl({required this.controls, this.enabled = true});
+
+  final PlaybackSettingsController controls;
+  final bool enabled;
+
+  @override
+  State<_PlayerVolumeControl> createState() => _PlayerVolumeControlState();
+}
+
+class _PlayerVolumeControlState extends State<_PlayerVolumeControl> {
+  double? _preview;
+  bool _saving = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final saved = SavedMusicScope.of(context);
+    final volume = _preview ?? saved.data.playbackVolume;
+    final percent = (volume * 100).round();
+    final label = context.appStrings.playerVolume(percent);
+    final enabled = saved.ready && widget.enabled && !_saving;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label),
+        Semantics(
+          label: context.appStrings.uiAudioOutput,
+          child: Slider(
+            label: context.appStrings.percentValue(percent),
+            value: volume,
+            divisions: 100,
+            onChanged: enabled
+                ? (value) => setState(() => _preview = value)
+                : null,
+            onChangeEnd: enabled
+                ? (value) async {
+                    setState(() => _saving = true);
+                    await saveMusicAction(
+                      context,
+                      () => widget.controls.change(volume: value),
+                    );
+                    if (mounted) {
+                      setState(() {
+                        _saving = false;
+                        _preview = null;
+                      });
+                    }
+                  }
+                : null,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class PlaybackSettingsScreen extends StatefulWidget {
   const PlaybackSettingsScreen({
     super.key,
@@ -147,7 +203,7 @@ class PlaybackSettingsScreen extends StatefulWidget {
 
 class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
   bool _busy = false;
-  double? _speed, _volume;
+  double? _speed;
   Future<void> _change({double? speed, double? volume}) async {
     setState(() => _busy = true);
     await saveMusicAction(
@@ -158,7 +214,6 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
       setState(() {
         _busy = false;
         _speed = null;
-        _volume = null;
       });
     }
   }
@@ -167,7 +222,6 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
   Widget build(BuildContext context) {
     final store = SavedMusicScope.of(context);
     final speed = _speed ?? store.data.playbackSpeed;
-    final volume = _volume ?? store.data.playbackVolume;
     final enabled = store.ready && !_busy;
     return Scaffold(
       appBar: AppBar(
@@ -194,10 +248,6 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        context.appStrings.playerVolume((volume * 100).round()),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
                         context
                             .appStrings
                             .uiOnlyAppliesInAuraSeparatelyFromYour,
@@ -206,18 +256,9 @@ class _PlaybackSettingsScreenState extends State<PlaybackSettingsScreen> {
                           fontSize: 12,
                         ),
                       ),
-                      Slider(
-                        label: context.appStrings.percentValue(
-                          (volume * 100).round(),
-                        ),
-                        value: volume,
-                        divisions: 100,
-                        onChanged: enabled
-                            ? (value) => setState(() => _volume = value)
-                            : null,
-                        onChangeEnd: enabled
-                            ? (value) => _change(volume: value)
-                            : null,
+                      _PlayerVolumeControl(
+                        controls: widget.controls,
+                        enabled: enabled,
                       ),
                     ],
                   ),

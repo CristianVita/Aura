@@ -11,9 +11,17 @@ The Offline files screen includes the current player and a seek slider for adjus
 
 ## Download network policy
 
+**Download quality** in the same General settings defaults to **Original**. The bitrate limit applies when each download starts, including downloads from playlists, background jobs and automatic favorites. Navidrome determines the output format and actual bitrate. Offline copies take precedence during playback.
+
+Open **Offline files** and choose **Redownload** to replace one copy with the current quality. Aura keeps the previous copy until the replacement has been fully downloaded and verified. Tracks in the playback queue are protected from replacement.
+
+On Android and Windows, **Offline, cache and downloads → General → Download Navidrome favorites** is off by default. Aura queues missing copies on launch, on enabling the option, and when adding an Aura favorite from a connected Navidrome source. It starts transfers while the app is in the foreground and follows the download network setting. An in-progress transfer can finish if the app leaves the foreground or the option is switched off. To reclaim space without re-downloading a track on the next launch, remove it from favorites or switch the option off before deleting the offline copy. Removing a favorite keeps its downloaded copy.
+
 Settings → Offline, cache and downloads → General controls downloads, not streaming or artwork requests. Wi-Fi only is the default; Wi-Fi and mobile data also allows Ethernet and other networks. The preference is stored locally and is not included in Aura backups. On Wi-Fi-only mode, the app checks the reported network before a download and listens for changes, aborting the current transfer if it becomes disallowed. Incomplete files are cleaned up and completed downloads remain. No automatic resume is scheduled; retry manually. A VPN, ambiguous or mixed network may be blocked conservatively. The OS can report changes after the actual handover, so this is not an absolute guarantee of zero cellular traffic during a transition. A Wi-Fi hotspot can itself use cellular data. Automated tests use simulated connectivity and streams; physical Wi-Fi/mobile handover has not been tested.
 
 ## Media storage overview
+
+Open **Offline, cache and downloads → Media → Offline download location** to move downloads and their indexes. Windows accepts a folder selected through the system picker. Android offers Aura's default storage and its available app-specific external volumes. Aura checks the copied audio against the existing SHA-256 hashes, switches the location, then removes the verified sources. Downloads and queued offline playback must finish before moving. Keep removable storage connected to use its offline copies.
 
 Settings → Offline, cache and downloads → Media shows a count and size for registered audio copies whose file exists and matches the recorded size. This quick overview does not check file hashes; the existing playback flow verifies each file before use. The total excludes cover images, temporary files and unregistered files, so it is not a complete measurement of disk space used by Aura. The button opens Offline files, where copies can be played or removed individually. No cleanup or deletion runs when viewing the overview.
 

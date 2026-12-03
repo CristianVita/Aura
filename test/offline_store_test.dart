@@ -29,6 +29,49 @@ void main() {
         dir = await Directory.systemTemp.createTemp('aura-offline-test-'),
   );
   tearDown(() async => dir.delete(recursive: true));
+  test('redownload safely replaces a copy only after validation', () async {
+    var status = 200;
+    var payload = [1, 2, 3];
+    var playable = true;
+    final offline = OfflineStore(
+      directory: () async => dir,
+      open: (_) async => (
+        response: http.StreamedResponse(
+          Stream.value(payload),
+          status,
+          headers: {'content-type': 'audio/opus'},
+          contentLength: payload.length,
+        ),
+        close: () {},
+      ),
+    );
+    addTearDown(offline.dispose);
+    await offline.download(track);
+    final original = await offline.localUri(track.uri);
+    expect(original, isNotNull);
+    status = 503;
+    await expectLater(
+      offline.redownload(track, canReplace: () => playable),
+      throwsFormatException,
+    );
+    expect(await offline.localUri(track.uri), original);
+
+    status = 200;
+    payload = [4, 5];
+    await offline.download(track);
+    expect(await offline.localUri(track.uri), original);
+    var checks = 0;
+    await expectLater(
+      offline.redownload(track, canReplace: () => checks++ == 0),
+      throwsStateError,
+    );
+    expect(await offline.localUri(track.uri), original);
+    await offline.redownload(track, canReplace: () => playable);
+    final replacement = await offline.localUri(track.uri);
+    expect(replacement, isNot(original));
+    expect(await File.fromUri(replacement!).readAsBytes(), [4, 5]);
+    expect(await File.fromUri(original!).exists(), isFalse);
+  });
   test(
     'download survives restart and keeps logical metadata without credentials',
     () async {

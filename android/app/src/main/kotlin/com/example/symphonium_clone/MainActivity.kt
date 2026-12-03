@@ -5,25 +5,20 @@ import android.app.Activity
 import android.app.RecoverableSecurityException
 import android.content.ContentValues
 import android.content.Intent
-import android.content.ContentUris
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.MediaStore
-import android.util.AtomicFile
 import android.net.Uri
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
-import java.util.concurrent.Executors
 import java.io.File
 import org.json.JSONObject
-import org.json.JSONArray
 
 class MainActivity : AudioServiceActivity() {
-    private val channelName = "com.example.symphonium_clone/audio_library"
     private val permissionRequestCode = 4281
-    private val queryExecutor = Executors.newSingleThreadExecutor()
-    private val artworkExecutor = Executors.newFixedThreadPool(2)
+    private val library by lazy { DeviceAudioLibrary(applicationContext) }
+    private val queryExecutor get() = DeviceAudioLibrary.queryExecutor
     private var pendingPermissionResult: MethodChannel.Result? = null
     private val testPermissionCode = 4284
     private var pendingTestPermission: MethodChannel.Result? = null
@@ -65,203 +60,53 @@ class MainActivity : AudioServiceActivity() {
         super.configureFlutterEngine(flutterEngine)
         BackgroundDownloadBridge.attach(this, flutterEngine)
 
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
-            .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "requestSyntheticReadPermission" -> {
-                        if (!packageName.endsWith(".integration")) {
-                            result.notImplemented()
-                        } else if (hasAudioAccess()) {
-                            result.success(true)
-                        } else if (pendingTestPermission != null) {
-                            result.error("busy", "Permission request pending", null)
-                        } else {
-                            pendingTestPermission = result
-                            val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
-                                Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
-                            requestPermissions(arrayOf(permission), testPermissionCode)
-                        }
+        library.attach(flutterEngine) { call, result ->
+            when (call.method) {
+                "requestSyntheticReadPermission" -> {
+                    if (!packageName.endsWith(".integration")) {
+                        result.notImplemented()
+                    } else if (library.hasAudioAccess()) {
+                        result.success(true)
+                    } else if (pendingTestPermission != null) {
+                        result.error("busy", "Permission request pending", null)
+                    } else {
+                        pendingTestPermission = result
+                        val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+                            Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
+                        requestPermissions(arrayOf(permission), testPermissionCode)
                     }
-                    "getAudioFileName" -> {
-                        val uri = call.argument<String>("uri")
-                        queryExecutor.execute {
-                            try {
-                                val name = audioFilename(Uri.parse(uri ?: ""))
-                                runOnUiThread { result.success(name) }
-                            } catch (error: Exception) {
-                                runOnUiThread { result.error("filename_failed", "Cannot read file name", null) }
-                            }
-                        }
-                    }
-                    "getAudioFilePath" -> {
-                        val uri = Uri.parse(call.argument<String>("uri") ?: "")
-                        queryExecutor.execute {
-                            val path = mediaStoreAudioPath(uri)
-                            runOnUiThread { result.success(path) }
-                        }
-                    }
-                    "renameAudioFile" -> {
-                        val uri = Uri.parse(call.argument<String>("uri") ?: "")
-                        val name = call.argument<String>("name") ?: ""
-                        if (pendingRename != null) {
-                            result.error("rename_busy", "Rename in progress", null)
-                        } else {
-                            pendingRename = Triple(uri, name, result)
-                            renameConsentAttempted = false
-                            beginRename()
-                        }
-                    }
-                    "scanAudio" -> requestAudioAccessAndScan(result)
-                    "loadLibrary" -> loadLibrary(result)
-                    "loadSavedMusic", "loadPlaybackMemory", "loadServerCache", "loadBackupJournal", "loadRenameTitleJournal" -> {
-                        val fileName = if (call.method == "loadRenameTitleJournal") "rename_title_journal.json" else if (call.method == "loadBackupJournal") "backup_restore_journal.json" else if (call.method == "loadServerCache") "server_library.json" else if (call.method == "loadSavedMusic") "saved_music.json" else "playback_memory.json"
-                        queryExecutor.execute {
-                            try {
-                                val file = AtomicFile(File(filesDir, fileName))
-                                val saved = try {
-                                    file.openRead().bufferedReader().use { it.readText() }
-                                } catch (_: java.io.FileNotFoundException) { null }
-                                runOnUiThread { result.success(saved) }
-                            } catch (error: Exception) {
-                                runOnUiThread { result.error("saved_music_load_failed", error.localizedMessage, null) }
-                            }
-                        }
-                    }
-                    "saveSavedMusic", "savePlaybackMemory", "saveServerCache", "saveBackupJournal", "saveRenameTitleJournal" -> {
-                        val fileName = if (call.method == "saveRenameTitleJournal") "rename_title_journal.json" else if (call.method == "saveBackupJournal") "backup_restore_journal.json" else if (call.method == "saveServerCache") "server_library.json" else if (call.method == "saveSavedMusic") "saved_music.json" else "playback_memory.json"
-                        val json = call.argument<String>("json")
-                        if (json == null) {
-                            result.error("invalid_data", "Missing saved music", null)
-                        } else queryExecutor.execute {
-                            try {
-                                check(JSONObject(json).getInt("version") == 1)
-                                val file = AtomicFile(File(filesDir, fileName))
-                                val output = file.startWrite()
-                                try {
-                                    output.write(json.toByteArray(Charsets.UTF_8))
-                                    file.finishWrite(output)
-                                } catch (error: Exception) {
-                                    file.failWrite(output)
-                                    throw error
-                                }
-                                runOnUiThread { result.success(null) }
-                            } catch (error: Exception) {
-                                runOnUiThread { result.error("saved_music_save_failed", error.localizedMessage, null) }
-                            }
-                        }
-                    }
-                    "loadArtwork" -> {
-                        val source = call.argument<String>("uri")
-                        artworkExecutor.execute {
-                            val bytes = source?.let { loadArtwork(it) }
-                            runOnUiThread { result.success(bytes) }
-                        }
-                    }
-                    "loadSourceFolders" -> {
+                }
+                "getAudioFileName" -> {
+                    val uri = call.argument<String>("uri")
+                    queryExecutor.execute {
                         try {
-                            val saved = getSharedPreferences("library_sources", MODE_PRIVATE)
-                                .getString("folders", null)
-                            val folders = saved?.let {
-                                val array = JSONArray(it)
-                                (0 until array.length()).map { index -> array.getString(index) }
-                            }
-                            result.success(folders)
+                            val name = audioFilename(Uri.parse(uri ?: ""))
+                            runOnUiThread { result.success(name) }
                         } catch (error: Exception) {
-                            result.error("sources_load_failed", error.localizedMessage, null)
+                            runOnUiThread { result.error("filename_failed", "Cannot read file name", null) }
                         }
                     }
-                    "saveSourceFolders" -> {
-                        val folders = call.argument<List<String>>("folders")
-                        queryExecutor.execute {
-                            val editor = getSharedPreferences("library_sources", MODE_PRIVATE).edit()
-                            if (folders == null) editor.remove("folders")
-                            else editor.putString("folders", JSONArray(folders).toString())
-                            val saved = editor.commit()
-                            runOnUiThread {
-                                if (saved) result.success(null)
-                                else result.error("save_failed", "Could not save source folders", null)
-                            }
-                        }
+                }
+                "getAudioFilePath" -> {
+                    val uri = Uri.parse(call.argument<String>("uri") ?: "")
+                    queryExecutor.execute {
+                        val path = mediaStoreAudioPath(uri)
+                        runOnUiThread { result.success(path) }
                     }
-                    else -> result.notImplemented()
                 }
-            }
-    }
-
-    private fun loadArtwork(source: String): ByteArray? {
-        val uri = Uri.parse(source)
-        if (!hasAudioAccess() || uri.scheme != "content" || uri.authority != "$packageName.artwork") {
-            return null
-        }
-        return try {
-            contentResolver.openInputStream(uri)?.use { it.readBytes() }
-        } catch (_: Exception) {
-            null
-        }
-    }
-
-    private fun hasAudioAccess(): Boolean {
-        val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            Manifest.permission.READ_MEDIA_AUDIO
-        } else {
-            Manifest.permission.READ_EXTERNAL_STORAGE
-        }
-        return checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
-    }
-
-    private fun libraryFile() = AtomicFile(File(filesDir, "audio_library.json"))
-
-    private fun saveLibrary(tracks: List<Map<String, Any>>) {
-        val data = JSONObject()
-            .put("version", 3)
-            .put("tracks", JSONArray(tracks))
-            .toString().toByteArray(Charsets.UTF_8)
-        val file = libraryFile()
-        val output = file.startWrite()
-        try {
-            output.write(data)
-            file.finishWrite(output)
-        } catch (error: Exception) {
-            file.failWrite(output)
-            throw error
-        }
-    }
-
-    private fun loadLibrary(result: MethodChannel.Result) {
-        queryExecutor.execute {
-            try {
-                if (!hasAudioAccess()) {
-                    runOnUiThread { result.success(emptyList<Map<String, Any>>()) }
-                    return@execute
-                }
-                val cached = try {
-                    val data = libraryFile().openRead().bufferedReader().use { it.readText() }
-                    val root = JSONObject(data)
-                    check(root.getInt("version") == 3)
-                    val rows = root.getJSONArray("tracks")
-                    (0 until rows.length()).map { index ->
-                        val row = rows.getJSONObject(index)
-                        mapOf<String, Any>(
-                            "id" to row.getString("id"),
-                            "title" to row.getString("title"),
-                            "artist" to row.getString("artist"),
-                            "album" to row.getString("album"),
-                            "genre" to row.optString("genre", ""),
-                            "year" to row.optInt("year", 0).takeIf { it in 1..9999 }.let { it ?: 0 },
-                            "durationMs" to row.getLong("durationMs"),
-                            "uri" to row.getString("uri"),
-                            "folder" to row.getString("folder"),
-                            "modifiedSeconds" to row.getLong("modifiedSeconds"),
-                        )
+                "renameAudioFile" -> {
+                    val uri = Uri.parse(call.argument<String>("uri") ?: "")
+                    val name = call.argument<String>("name") ?: ""
+                    if (pendingRename != null) {
+                        result.error("rename_busy", "Rename in progress", null)
+                    } else {
+                        pendingRename = Triple(uri, name, result)
+                        renameConsentAttempted = false
+                        beginRename()
                     }
-                } catch (_: Exception) {
-                    null
                 }
-                // Seed the cache on upgrade or recover a missing/damaged cache.
-                val tracks = cached ?: readAudioTracks().also { saveLibrary(it) }
-                runOnUiThread { result.success(tracks) }
-            } catch (error: Exception) {
-                runOnUiThread { result.error("load_failed", error.localizedMessage, null) }
+                "scanAudio" -> requestAudioAccessAndScan(result)
+                else -> result.notImplemented()
             }
         }
     }
@@ -323,7 +168,7 @@ class MainActivity : AudioServiceActivity() {
     }
 
     private fun audioFilename(uri: Uri): String {
-        require(hasAudioAccess() && uri.scheme == "content" && uri.authority == "media")
+        require(library.hasAudioAccess() && uri.scheme == "content" && uri.authority == "media")
         require(uri.toString().startsWith("content://media/external/audio/media/"))
         contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)?.use {
             if (it.moveToFirst()) return it.getString(0) ?: throw IllegalStateException("Missing name")
@@ -366,7 +211,7 @@ class MainActivity : AudioServiceActivity() {
 
     private fun updateRenamedCache(uri: Uri) {
         val root = try {
-            JSONObject(libraryFile().openRead().bufferedReader().use { it.readText() })
+            JSONObject(library.libraryFile().openRead().bufferedReader().use { it.readText() })
         } catch (_: java.io.FileNotFoundException) { return }
         val rows = root.getJSONArray("tracks")
         val title = contentResolver.query(uri, arrayOf(MediaStore.Audio.Media.TITLE), null, null, null)?.use {
@@ -379,12 +224,12 @@ class MainActivity : AudioServiceActivity() {
                 break
             }
         }
-        val output = libraryFile().startWrite()
+        val output = library.libraryFile().startWrite()
         try {
             output.write(root.toString().toByteArray(Charsets.UTF_8))
-            libraryFile().finishWrite(output)
+            library.libraryFile().finishWrite(output)
         } catch (error: Exception) {
-            libraryFile().failWrite(output)
+            library.libraryFile().failWrite(output)
             throw error
         }
     }
@@ -443,8 +288,8 @@ class MainActivity : AudioServiceActivity() {
     private fun scanAudio(result: MethodChannel.Result) {
         queryExecutor.execute {
             try {
-                val tracks = readAudioTracks()
-                saveLibrary(tracks)
+                val tracks = library.readAudioTracks()
+                library.saveLibrary(tracks)
                 runOnUiThread { result.success(tracks) }
             } catch (error: Exception) {
                 runOnUiThread {
@@ -469,81 +314,8 @@ class MainActivity : AudioServiceActivity() {
         }
     }
 
-    private fun readAudioTracks(): List<Map<String, Any>> {
-        val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
-        val projection = mutableListOf(
-            MediaStore.Audio.Media._ID,
-            MediaStore.Audio.Media.TITLE,
-            MediaStore.Audio.Media.ARTIST,
-            MediaStore.Audio.Media.ALBUM,
-            MediaStore.Audio.AudioColumns.YEAR,
-            MediaStore.Audio.Media.DURATION,
-            MediaStore.MediaColumns.DATE_MODIFIED,
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
-                MediaStore.MediaColumns.RELATIVE_PATH else MediaStore.MediaColumns.DATA,
-        ).apply {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) add(MediaStore.Audio.AudioColumns.GENRE)
-        }.toTypedArray()
-        val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
-        val sortOrder = "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC"
-        val tracks = mutableListOf<Map<String, Any>>()
-
-        contentResolver.query(collection, projection, selection, null, sortOrder)?.use { cursor ->
-            val idColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
-            val titleColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
-            val artistColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
-            val albumColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
-            val yearColumn = cursor.getColumnIndex(MediaStore.Audio.AudioColumns.YEAR)
-            val durationColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
-            val modifiedColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_MODIFIED)
-            val folderColumn = cursor.getColumnIndexOrThrow(
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) MediaStore.MediaColumns.RELATIVE_PATH else MediaStore.MediaColumns.DATA
-            )
-            val genreColumn = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) cursor.getColumnIndex(MediaStore.Audio.AudioColumns.GENRE) else -1
-
-            while (cursor.moveToNext()) {
-                val id = cursor.getLong(idColumn)
-                val title = cursor.getString(titleColumn).orEmpty()
-                if (title.isBlank()) continue
-
-                val artist = cursor.getString(artistColumn)
-                    .orEmpty()
-                    .takeUnless { it == "<unknown>" }
-                    .orEmpty()
-                val album = cursor.getString(albumColumn)
-                    .orEmpty()
-                    .takeUnless { it == "<unknown>" }
-                    .orEmpty()
-                val duration = cursor.getLong(durationColumn)
-                val contentUri = ContentUris.withAppendedId(collection, id).toString()
-                val path = cursor.getString(folderColumn).orEmpty()
-                val folder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    path.trimEnd('/')
-                } else {
-                    File(path).parent.orEmpty()
-                }
-
-                tracks += mapOf(
-                    "id" to id.toString(),
-                    "title" to title,
-                    "artist" to artist,
-                    "album" to album,
-                    "genre" to if (genreColumn >= 0) cursor.getString(genreColumn).orEmpty() else "",
-                    "year" to if (yearColumn >= 0) cursor.getInt(yearColumn).takeIf { it in 1..9999 }.let { it ?: 0 } else 0,
-                    "durationMs" to duration,
-                    "uri" to contentUri,
-                    "folder" to folder,
-                    "modifiedSeconds" to cursor.getLong(modifiedColumn),
-                )
-            }
-        }
-
-        return tracks
-    }
-
-    override fun onDestroy() {
-        queryExecutor.shutdown()
-        artworkExecutor.shutdown()
-        super.onDestroy()
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        library.attach(flutterEngine)
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 }

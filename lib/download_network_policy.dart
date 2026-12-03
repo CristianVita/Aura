@@ -20,6 +20,7 @@ abstract class DownloadNetworkGuard {
 
 class DownloadNetworkPolicy extends ChangeNotifier
     implements DownloadNetworkGuard {
+  static const downloadBitrates = [0, 64, 96, 128, 192, 256, 320];
   DownloadNetworkPolicy({
     Connectivity? connectivity,
     Future<Directory> Function()? directory,
@@ -32,6 +33,11 @@ class DownloadNetworkPolicy extends ChangeNotifier
   final _changes = StreamController<bool>.broadcast();
   StreamSubscription<List<ConnectivityResult>>? _subscription;
   bool _ready = false;
+  bool _autoFavorites = false;
+  int _downloadBitrate = 0;
+  int get downloadBitrate => _downloadBitrate;
+  Future<void> _writes = Future.value();
+  bool get autoFavorites => _autoFavorites;
 
   Future<void> load() => _loading ??= _load();
   Future<void> _load() async {
@@ -44,6 +50,11 @@ class DownloadNetworkPolicy extends ChangeNotifier
         mode = data is Map && data['mode'] == 'anyNetwork'
             ? DownloadNetworkMode.anyNetwork
             : DownloadNetworkMode.wifiOnly;
+        _autoFavorites = data is Map && data['autoFavorites'] == true;
+        final bitrate = data is Map ? data['downloadBitrate'] : null;
+        if (bitrate is int && downloadBitrates.contains(bitrate)) {
+          _downloadBitrate = bitrate;
+        }
       }
     } catch (_) {
       mode = DownloadNetworkMode.wifiOnly;
@@ -55,17 +66,50 @@ class DownloadNetworkPolicy extends ChangeNotifier
   bool get ready => _ready;
 
   Future<void> setMode(DownloadNetworkMode value) async {
-    await load();
-    final dir = await _directory();
-    await dir.create(recursive: true);
-    final file = File(p.join(dir.path, 'download_network_policy.json'));
-    await file.writeAsString(
-      jsonEncode({'version': 1, 'mode': value.name}),
-      flush: true,
-    );
-    mode = value;
-    notifyListeners();
+    await _save(mode: value);
     _changes.add(await allowed());
+  }
+
+  Future<void> setAutoFavorites(bool value) => _save(autoFavorites: value);
+
+  Future<void> setDownloadBitrate(int value) {
+    if (!downloadBitrates.contains(value)) {
+      return Future.error(ArgumentError.value(value, 'bitrate'));
+    }
+    return _save(downloadBitrate: value);
+  }
+
+  Future<void> _save({
+    DownloadNetworkMode? mode,
+    bool? autoFavorites,
+    int? downloadBitrate,
+  }) {
+    final write = _writes.then((_) async {
+      await load();
+      final nextMode = mode ?? this.mode;
+      final nextAuto = autoFavorites ?? _autoFavorites;
+      final nextBitrate = downloadBitrate ?? _downloadBitrate;
+      final dir = await _directory();
+      await dir.create(recursive: true);
+      final file = File(p.join(dir.path, 'download_network_policy.json'));
+      final temporary = File('${file.path}.tmp');
+      await temporary.writeAsString(
+        jsonEncode({
+          'version': 1,
+          'mode': nextMode.name,
+          'autoFavorites': nextAuto,
+          'downloadBitrate': nextBitrate,
+        }),
+        flush: true,
+      );
+      await temporary.rename(file.path);
+      this.mode = nextMode;
+      _autoFavorites = nextAuto;
+      _downloadBitrate = nextBitrate;
+      notifyListeners();
+    });
+    _writes = write.catchError((Object _) {});
+    return write;
   }
 
   @override

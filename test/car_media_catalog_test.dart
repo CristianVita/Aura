@@ -64,4 +64,33 @@ void main() {
       expect(() => catalog.children('root', limit: 101), throwsRangeError);
     },
   );
+
+  test('unpaged car clients can browse beyond the first batch of tracks', () {
+    final catalog = CarMediaCatalog(
+      tracks: List.generate(105, (i) => song('$i', 'content://media/track/$i')),
+      favoriteUris: {},
+      allTracksLabel: 'Tracks',
+      favoritesLabel: 'Favorites',
+    );
+    final first = catalog.browse(CarMediaCatalog.allTracksId);
+    expect(first.length, 49);
+    expect(first.last.playable, isFalse);
+    final second = catalog.browse(first.last.id);
+    expect(
+      catalog.browse(first.last.id, page: 0, pageSize: 10),
+      second.take(10),
+    );
+    final third = catalog.browse(second.last.id);
+    expect(third.length, 9);
+    final tracks = [
+      ...first,
+      ...second,
+      ...third,
+    ].where((item) => item.playable == true).map((item) => item.id).toSet();
+    expect(tracks.length, 105);
+    expect(catalog.browse('aura:tracks/-48'), isEmpty);
+    expect(catalog.browse('aura:tracks/48/96'), isEmpty);
+    expect(catalog.browse('aura:tracks', page: 1, pageSize: 100).length, 5);
+    expect(catalog.browse('aura:tracks', page: 0, pageSize: 0), isEmpty);
+  });
 }

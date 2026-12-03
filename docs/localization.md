@@ -16,6 +16,8 @@ The additional fourteen language catalogs started as machine-assisted drafts gen
 
 ## Maintenance and validation
 
+The latest terminology pass replaced 39 English fallbacks across 18 catalogs and corrected the streaming quality notice after offline quality became configurable. The privacy, network and storage notices received additional editing. Some strings started from local machine-assisted translations and still benefit from native-speaker review.
+
 Edit the matching `lib/l10n/app_*.arb` resources, preserving message keys, ICU syntax, placeholders and placeholder metadata. Run `flutter pub get` or `flutter gen-l10n` to regenerate the ignored Dart localization files, then run `flutter analyze` and `flutter test`.
 
 Localization tests check catalog parity, placeholders, plural examples, absence of tokenizer artifacts, persistence and failed saves, backup opt-in, system-language fallback, immediate changes on existing routes, all twenty locales on a narrow screen, Arabic rating gestures and unchanged music metadata. Safety tests cover first-run setup, native-language persistence and change confirmation, five-second expiry, Yes/No, dismissal near expiry, background/resume, RTL prompts, concurrent saves/restart during a preview and Japanese → Korean → native Romanian. Device checks complement these tests; they do not replace native-speaker review.

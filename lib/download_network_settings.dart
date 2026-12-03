@@ -19,10 +19,10 @@ class _DownloadNetworkSettingsState extends State<DownloadNetworkSettings> {
     widget.policy.load();
   }
 
-  Future<void> select(DownloadNetworkMode mode) async {
+  Future<void> save(Future<void> Function() change) async {
     setState(() => saving = true);
     try {
-      await widget.policy.setMode(mode);
+      await change();
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -62,11 +62,53 @@ class _DownloadNetworkSettingsState extends State<DownloadNetworkSettings> {
                       ? const Icon(Icons.check_circle)
                       : const Icon(Icons.circle_outlined),
                   enabled: widget.policy.ready && !saving,
-                  onTap: () => select(mode),
+                  onTap: () => save(() => widget.policy.setMode(mode)),
                 ),
               ),
             const SizedBox(height: 16),
             Text(s.offlineNetworkExplanation),
+            const SizedBox(height: 16),
+            InputDecorator(
+              decoration: InputDecoration(labelText: s.offlineDownloadQuality),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<int>(
+                  value: widget.policy.downloadBitrate,
+                  isExpanded: true,
+                  items: [
+                    for (final bitrate
+                        in DownloadNetworkPolicy.downloadBitrates)
+                      DropdownMenuItem(
+                        value: bitrate,
+                        child: Text(
+                          bitrate == 0
+                              ? s.streamQualityOriginal
+                              : '$bitrate kbps',
+                        ),
+                      ),
+                  ],
+                  onChanged: !widget.policy.ready || saving
+                      ? null
+                      : (value) {
+                          if (value != null) {
+                            save(() => widget.policy.setDownloadBitrate(value));
+                          }
+                        },
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(s.offlineDownloadQualityNotice),
+            const SizedBox(height: 16),
+            SwitchListTile(
+              key: const ValueKey('auto-download-favorites'),
+              title: Text(s.offlineAutoFavorites),
+              subtitle: Text(s.offlineAutoFavoritesDescription),
+              value: widget.policy.autoFavorites,
+              onChanged: !widget.policy.ready || saving
+                  ? null
+                  : (value) =>
+                        save(() => widget.policy.setAutoFavorites(value)),
+            ),
           ],
         );
       },

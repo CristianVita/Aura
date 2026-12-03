@@ -1,11 +1,38 @@
 part of 'main.dart';
 
+Future<void> _openAuraSite(BuildContext context, String path) async {
+  final uri = Uri.https('github.com', '/CristianVita/Aura$path');
+  try {
+    if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+  } catch (_) {
+    // Keep the address accessible if the browser cannot be opened.
+  }
+  if (!context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(context.appStrings.supportOpenFailed),
+      content: SelectableText(uri.toString(), textDirection: TextDirection.ltr),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(context.appStrings.uiGotIt),
+        ),
+      ],
+    ),
+  );
+}
+
 void _settingsHelp(BuildContext context) => showDialog<void>(
   context: context,
   builder: (context) => AlertDialog(
     title: Text(context.appStrings.uiAuraSettings),
     content: Text(context.appStrings.uiOptionsMarkedComingSoonAreNotAvailable),
     actions: [
+      TextButton(
+        onPressed: () => _openAuraSite(context, '/blob/main/README.md'),
+        child: Text(context.appStrings.supportDocumentation),
+      ),
       TextButton(
         onPressed: () => Navigator.pop(context),
         child: Text(context.appStrings.uiGotIt),
@@ -53,6 +80,7 @@ class SettingsScreen extends StatelessWidget {
     this.onBackup,
     this.onGenerated,
     this.onOfflineFiles,
+    this.canMoveOfflineStorage,
     this.searchHistory,
     required this.onManageSources,
     required this.onScan,
@@ -62,6 +90,7 @@ class SettingsScreen extends StatelessWidget {
   final PlaybackSettingsController controls;
   final VoidCallback onFilters, onHistory, onManageSources, onScan;
   final VoidCallback? onBackup, onOfflineFiles, onGenerated;
+  final bool Function()? canMoveOfflineStorage;
   final SearchHistoryStore? searchHistory;
   final bool filtersReady, isScanning;
   @override
@@ -138,12 +167,100 @@ class SettingsScreen extends StatelessWidget {
                   collapsible: true,
                   children: [
                     _SettingsRow(
+                      icon: Icons.view_agenda_outlined,
+                      title: context.appStrings.miniPlayerTitle,
+                      onTap: () => _settingsPage(
+                        context,
+                        context.appStrings.miniPlayerTitle,
+                        (context) {
+                          final saved = SavedMusicScope.of(context);
+                          final features = saved.data.audioFeatures;
+                          final strings = context.appStrings;
+                          return [
+                            SwitchListTile(
+                              title: Text(strings.uiPreviousTrack),
+                              value: features.showMiniPrevious,
+                              onChanged: !saved.ready
+                                  ? null
+                                  : (value) => saveMusicAction(
+                                      context,
+                                      () => saved.setMiniPlayerButtons(
+                                        previous: value,
+                                      ),
+                                    ),
+                            ),
+                            SwitchListTile(
+                              title: Text(strings.landingFavorites),
+                              value: features.showMiniFavorite,
+                              onChanged: !saved.ready
+                                  ? null
+                                  : (value) => saveMusicAction(
+                                      context,
+                                      () => saved.setMiniPlayerButtons(
+                                        favorite: value,
+                                      ),
+                                    ),
+                            ),
+                            SwitchListTile(
+                              title: Text(strings.uiNextTrack),
+                              value: features.showMiniNext,
+                              onChanged: !saved.ready
+                                  ? null
+                                  : (value) => saveMusicAction(
+                                      context,
+                                      () => saved.setMiniPlayerButtons(
+                                        next: value,
+                                      ),
+                                    ),
+                            ),
+                            SwitchListTile(
+                              title: Text(strings.miniPlayerSwipeToSkip),
+                              value: features.miniSwipeToSkip,
+                              onChanged: !saved.ready
+                                  ? null
+                                  : (value) => saveMusicAction(
+                                      context,
+                                      () => saved.setMiniPlayerSwipe(value),
+                                    ),
+                            ),
+                          ];
+                        },
+                      ),
+                    ),
+                    _SettingsRow(
                       icon: Icons.play_circle_outline,
                       title: context.appStrings.uiNowPlayingScreen,
                       onTap: () => _settingsPage(
                         context,
                         context.appStrings.uiNowPlayingScreen,
                         (context) => [
+                          _SettingsGroup(
+                            title: context.appStrings.uiAudioOutput,
+                            children: [
+                              SwitchListTile(
+                                title: Text(
+                                  context.appStrings.showPlayerVolume,
+                                ),
+                                value: SavedMusicScope.of(context)
+                                    .data
+                                    .audioFeatures
+                                    .showPlayerVolume,
+                                onChanged: !SavedMusicScope.of(context).ready
+                                    ? null
+                                    : (value) => saveMusicAction(context, () {
+                                        final saved = SavedMusicScope.of(
+                                          context,
+                                        );
+                                        return saved.setAudioFeatures(
+                                          saved.data.audioFeatures.copy(
+                                            showPlayerVolume: value,
+                                          ),
+                                        );
+                                      }),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
                           _SettingsGroup(
                             title: context.appStrings.uiTrackRatings,
                             children: [
@@ -260,8 +377,29 @@ class SettingsScreen extends StatelessWidget {
                     _SettingsRow(
                       icon: Icons.settings_outlined,
                       title: context.appStrings.uiAdvancedInterfaceSettings,
-                      onTap: null,
-                      pending: true,
+                      onTap: () => _settingsPage(
+                        context,
+                        context.appStrings.uiAdvancedInterfaceSettings,
+                        (context) {
+                          final saved = SavedMusicScope.of(context);
+                          return [
+                            SwitchListTile(
+                              title: Text(
+                                context.appStrings.advancedMiniProgress,
+                              ),
+                              value: saved.data.audioFeatures.showMiniProgress,
+                              onChanged: !saved.ready
+                                  ? null
+                                  : (value) => saveMusicAction(
+                                      context,
+                                      () => saved.setAdvancedDisplayAndPlayback(
+                                        showMiniProgress: value,
+                                      ),
+                                    ),
+                            ),
+                          ];
+                        },
+                      ),
                     ),
                   ],
                 ),
@@ -395,8 +533,45 @@ class SettingsScreen extends StatelessWidget {
                     _SettingsRow(
                       icon: Icons.settings_outlined,
                       title: context.appStrings.uiAdvancedPlaybackSettings,
-                      onTap: null,
-                      pending: true,
+                      onTap: () => _settingsPage(
+                        context,
+                        context.appStrings.uiAdvancedPlaybackSettings,
+                        (context) {
+                          final saved = SavedMusicScope.of(context);
+                          return [
+                            SwitchListTile(
+                              title: Text(
+                                context.appStrings.advancedRestoreQueue,
+                              ),
+                              subtitle: Text(
+                                context.appStrings.navigationStartHelp,
+                              ),
+                              value:
+                                  saved.data.audioFeatures.restoreQueueOnLaunch,
+                              onChanged: !saved.ready
+                                  ? null
+                                  : (value) => saveMusicAction(
+                                      context,
+                                      () => saved.setAdvancedDisplayAndPlayback(
+                                        restoreQueueOnLaunch: value,
+                                      ),
+                                    ),
+                            ),
+                            _SettingsRow(
+                              icon: Icons.settings_remote_outlined,
+                              title: context.appStrings.uiMediaControls,
+                              onTap: () => Navigator.push<void>(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const _AudioFeatureSettings(
+                                    page: _AudioFeaturePage.commands,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ];
+                        },
+                      ),
                     ),
                   ],
                 ),
@@ -448,6 +623,7 @@ class SettingsScreen extends StatelessWidget {
                             store: AudioLibrary.offline,
                             cache: playbackCache,
                             onOpenDownloads: onOfflineFiles,
+                            canMoveDownloads: canMoveOfflineStorage,
                           ),
                         ),
                       ),
@@ -478,12 +654,6 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ],
             ),
-          ),
-          _SettingsRow(
-            icon: Icons.directions_car_outlined,
-            title: 'Android Auto',
-            onTap: null,
-            pending: true,
           ),
           _SettingsRow(
             icon: Icons.memory_outlined,
@@ -585,36 +755,42 @@ class SettingsScreen extends StatelessWidget {
         children: [
           _SettingsRow(
             icon: Icons.star_border,
-            title: context.appStrings.uiRateTheApp,
-            onTap: null,
-            pending: true,
+            title: context.appStrings.supportStar,
+            onTap: () => _openAuraSite(context, ''),
           ),
           _SettingsRow(
             icon: Icons.help_outline,
-            title: context.appStrings.uiHelp,
-            onTap: () => _settingsHelp(context),
-          ),
-          _SettingsRow(
-            icon: Icons.support_agent,
-            title: context.appStrings.uiContactSupport,
-            onTap: null,
-            pending: true,
+            title: context.appStrings.uiHelpAndFeedback,
+            onTap: () => _settingsPage(
+              context,
+              context.appStrings.uiHelpAndFeedback,
+              (context) => [
+                _SettingsRow(
+                  icon: Icons.menu_book_outlined,
+                  title: context.appStrings.supportDocumentation,
+                  onTap: () => _openAuraSite(context, '/blob/main/README.md'),
+                ),
+                _SettingsRow(
+                  icon: Icons.forum_outlined,
+                  title: context.appStrings.supportIssues,
+                  onTap: () => _openAuraSite(context, '/issues'),
+                ),
+                _SettingsRow(
+                  icon: Icons.bug_report_outlined,
+                  title: context.appStrings.supportReport,
+                  onTap: () => _openAuraSite(context, '/issues/new'),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(context.appStrings.supportPublicNotice),
+                ),
+              ],
+            ),
           ),
           _SettingsRow(
             icon: Icons.description_outlined,
             title: context.appStrings.uiWhatsNew,
-            onTap: () => _settingsPage(
-              context,
-              context.appStrings.uiWhatsNewInAura,
-              (context) => [
-                Text(
-                  context
-                      .appStrings
-                      .uiLocalAndNavidromeLibrariesHalfstarRatingsHistory,
-                  style: TextStyle(height: 1.8),
-                ),
-              ],
-            ),
+            onTap: () => _openAuraSite(context, '/releases'),
           ),
           _SettingsRow(
             icon: Icons.info_outline,

@@ -6,7 +6,7 @@ import 'package:crypto/crypto.dart';
 
 import 'audio_track.dart';
 
-/// A local snapshot for a future car media browser. No network or playback is
+/// A local snapshot for the car media browser. No network or playback is
 /// started here; the hosting audio handler must resolve and play selected IDs.
 class CarMediaCatalog {
   CarMediaCatalog({
@@ -48,6 +48,59 @@ class CarMediaCatalog {
   late final List<String> _favoriteTrackIds;
 
   AudioTrack? trackForId(String id) => _tracksById[id];
+
+  /// Android Auto clients may subscribe without requesting Android pagination.
+  /// Range nodes keep those responses bounded and let the host reach every item.
+  List<MediaItem> browse(String parentId, {int? page, int? pageSize}) {
+    const rangeSize = 48;
+    if (page != null || pageSize != null) {
+      if (page == null ||
+          page < 0 ||
+          page > 0x7fffffff ||
+          pageSize == null ||
+          pageSize < 1 ||
+          pageSize > 0x7fffffff) {
+        return const [];
+      }
+      final offset = page * pageSize;
+      final limit = math.min(pageSize, maxPageSize);
+      if (parentId.contains('/')) {
+        final range = browse(parentId);
+        if (offset >= range.length) return const [];
+        return range.sublist(offset, math.min(offset + limit, range.length));
+      }
+      return children(parentId, offset: offset, limit: limit);
+    }
+
+    final parts = parentId.split('/');
+    final id = parts.first;
+    final count = switch (id) {
+      allTracksId => _allTrackIds.length,
+      favoritesId => _favoriteTrackIds.length,
+      _ => 0,
+    };
+    if (parts.length == 1 && count <= rangeSize) {
+      return children(parentId, limit: rangeSize);
+    }
+    if (parts.length > 2 || count == 0) return const [];
+    final offset = parts.length == 1 ? 0 : int.tryParse(parts.last);
+    if (offset == null ||
+        offset < 0 ||
+        offset >= count ||
+        offset % rangeSize != 0) {
+      return const [];
+    }
+    final next = offset + rangeSize;
+    return [
+      ...children(id, offset: offset, limit: rangeSize),
+      if (next < count)
+        MediaItem(
+          id: '$id/$next',
+          title: '${next + 1}–${math.min(next + rangeSize, count)}',
+          playable: false,
+        ),
+    ];
+  }
 
   /// Returns one bounded page; [offset] is the zero-based item offset.
   List<MediaItem> children(String parentId, {int offset = 0, int limit = 50}) {

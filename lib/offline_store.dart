@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import 'audio_track.dart';
 import 'offline_storage.dart';
 import 'download_network_policy.dart';
+import 'managed_storage_location.dart';
 
 typedef OpenOfflineDownload =
     Future<({http.StreamedResponse response, void Function() close})> Function(
@@ -21,13 +22,19 @@ class OfflineStore extends OfflineStorage {
   OfflineStore({
     required this.open,
     Future<Directory> Function()? directory,
+    Future<File> Function()? locationFile,
     this.maxBytes = 512 * 1024 * 1024,
     this.networkGuard,
     bool? cleanupInterrupted,
-  }) : _directory = directory ?? _defaultDirectory,
+  }) : _location = ManagedStorageLocation(
+         defaultDirectory: directory ?? _defaultDirectory,
+         configFile:
+             locationFile ?? (directory == null ? _defaultLocationFile : null),
+         folderPrefix: 'AuraOffline-',
+       ),
        cleanupInterrupted = cleanupInterrupted ?? Platform.isAndroid;
   final OpenOfflineDownload open;
-  final Future<Directory> Function() _directory;
+  final ManagedStorageLocation _location;
   final int maxBytes;
   final DownloadNetworkGuard? networkGuard;
   final bool cleanupInterrupted;
@@ -36,8 +43,18 @@ class OfflineStore extends OfflineStorage {
   static Future<Directory> _defaultDirectory() async => Directory(
     p.join((await getApplicationSupportDirectory()).path, 'offline_audio_v1'),
   );
+  static Future<File> _defaultLocationFile() async => File(
+    p.join(
+      (await getApplicationSupportDirectory()).path,
+      'offline_location.json',
+    ),
+  );
   @override
-  bool busy(String uri) => _busy.contains(uri);
+  bool get supportsMoving => _location.configFile != null;
+  @override
+  bool get moving => _location.moving;
+  @override
+  bool busy(String uri) => moving || _busy.contains(uri);
   String _key(String uri) => sha256.convert(utf8.encode(uri)).toString();
   void _validateUri(String uri) {
     final parsed = Uri.tryParse(uri);
@@ -53,10 +70,53 @@ class OfflineStore extends OfflineStorage {
     }
   }
 
-  Future<Directory> _root() async {
-    final root = await _directory();
-    await root.create(recursive: true);
-    return root;
+  Future<Directory> _root() => _location.root();
+
+  @override
+  Future<String> storagePath() async => (await _location.directory()).path;
+
+  @override
+  Future<bool> moveStorage(
+    String? destination, {
+    required bool Function() canMove,
+  }) async {
+    final operation = _location.moveTo(
+      destination,
+      collect: _collectForMove,
+      canMove: canMove,
+    );
+    notifyListeners();
+    try {
+      return await operation;
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  Future<List<StorageCopy>> _collectForMove(Directory root) async {
+    final files = <StorageCopy>[];
+    final manifestPattern = RegExp(r'^[a-f0-9]{64}\.json$');
+    await for (final item in root.list(followLinks: false)) {
+      if (!manifestPattern.hasMatch(p.basename(item.path))) continue;
+      if (item is! File) throw const FormatException('Invalid download record');
+      final raw = jsonDecode(await item.readAsString());
+      if (raw is! Map || raw['uri'] is! String) {
+        throw const FormatException('Invalid download record');
+      }
+      final uri = raw['uri'] as String;
+      _validateUri(uri);
+      final row = await _read(uri, root);
+      if (p.basename(item.path) != '${_key(uri)}.json' || row == null) {
+        throw const FormatException('Invalid download record');
+      }
+      final audio = File(p.join(root.path, row['file'] as String));
+      if (await audio.length() != row['length']) {
+        throw const FormatException('Invalid download length');
+      }
+      files.add((source: audio, sha256: row['sha256'] as String));
+      files.add((source: item, sha256: null));
+    }
+    return files;
   }
 
   Future<Map<String, dynamic>?> _read(String uri, Directory root) async {
@@ -104,6 +164,7 @@ class OfflineStore extends OfflineStorage {
   @override
   Future<Uri?> localUri(String uri) async {
     _validateUri(uri);
+    if (moving) return null;
     final root = await _root();
     final row = await _read(uri, root);
     if (row == null) return null;
@@ -113,7 +174,11 @@ class OfflineStore extends OfflineStorage {
         return null;
       }
       final digest = (await sha256.bind(file.openRead()).first).toString();
-      return digest == row['sha256'] ? file.uri : null;
+      return digest == row['sha256'] &&
+              !moving &&
+              p.equals(root.path, (await _location.directory()).path)
+          ? file.uri
+          : null;
     } on FileSystemException {
       return null;
     }
@@ -194,15 +259,26 @@ class OfflineStore extends OfflineStorage {
   }
 
   @override
-  Future<void> download(AudioTrack track) {
+  Future<void> download(AudioTrack track) => _queueDownload(track);
+
+  @override
+  Future<void> redownload(
+    AudioTrack track, {
+    required bool Function() canReplace,
+  }) => _queueDownload(track, canReplace: canReplace);
+
+  Future<void> _queueDownload(AudioTrack track, {bool Function()? canReplace}) {
     _validateUri(track.uri);
+    if (moving) return Future.error(StateError('Storage is moving'));
     final active = _operations[track.uri];
-    if (active != null) return active;
+    if (active != null && canReplace == null) return active;
     if (_busy.contains(track.uri)) {
       return Future.error(StateError('Offline operation in progress'));
     }
     return _operations.putIfAbsent(track.uri, () {
-      final future = _download(track);
+      final future = _location.write(
+        () => _download(track, canReplace: canReplace),
+      );
       return future.whenComplete(() {
         _operations.remove(track.uri);
       });
@@ -233,7 +309,10 @@ class OfflineStore extends OfflineStorage {
     }
   }
 
-  Future<void> _download(AudioTrack track) async {
+  Future<void> _download(
+    AudioTrack track, {
+    bool Function()? canReplace,
+  }) async {
     _busy.add(track.uri);
     notifyListeners();
     File? partial;
@@ -254,7 +333,8 @@ class OfflineStore extends OfflineStorage {
     try {
       final root = await _root();
       if (cleanupInterrupted) await _cleanInterruptedParts(track.uri, root);
-      if (await localUri(track.uri) != null) return;
+      if (canReplace == null && await localUri(track.uri) != null) return;
+      if (canReplace?.call() == false) throw StateError('Copy is in use');
       final previous = await _read(track.uri, root);
       if (networkGuard != null) {
         networkSubscription = networkGuard!.changes.listen(
@@ -289,7 +369,7 @@ class OfflineStore extends OfflineStorage {
       final extension = switch (mime) {
         'audio/mpeg' || 'audio/mp3' => 'mp3',
         'audio/mp4' || 'audio/x-m4a' => 'm4a',
-        'audio/ogg' || 'application/ogg' => 'ogg',
+        'audio/ogg' || 'application/ogg' || 'audio/opus' => 'ogg',
         'audio/flac' || 'audio/x-flac' => 'flac',
         'audio/wav' || 'audio/x-wav' || 'audio/wave' => 'wav',
         'application/octet-stream' => 'audio',
@@ -364,10 +444,8 @@ class OfflineStore extends OfflineStorage {
       ownsTemporary = true;
       await temporary.writeAsString(jsonEncode(row), flush: true);
       try {
-        if (await manifest.exists()) {
-          // Invalid or stale entries can be replaced; audio files remain untouched.
-          await manifest.delete();
-        }
+        await checkNetwork();
+        if (canReplace?.call() == false) throw StateError('Copy is in use');
         await temporary.rename(manifest.path);
         ownsTemporary = false;
       } finally {
@@ -400,7 +478,9 @@ class OfflineStore extends OfflineStorage {
   }
 
   @override
-  Future<void> remove(String uri) async {
+  Future<void> remove(String uri) => _location.write(() => _remove(uri));
+
+  Future<void> _remove(String uri) async {
     _validateUri(uri);
     if (busy(uri)) throw StateError('Download in progress');
     _busy.add(uri);

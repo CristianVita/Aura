@@ -35,14 +35,19 @@ class PlaybackMemoryController with WidgetsBindingObserver {
   bool _hasLoadedQueue = false;
   int _heardDurationMs = 0;
 
-  Future<void> initialize(List<AudioTrack> library) async {
+  Future<void> initialize(
+    List<AudioTrack> library, {
+    bool restoreQueue = true,
+  }) async {
     await store.load();
     if (_disposed || !store.ready) {
       if (!_disposed) onError();
       return;
     }
-    final session = store.data.session?.resolve(library);
-    if (session != null && session.tracks.isNotEmpty) {
+    final session = restoreQueue ? store.data.session?.resolve(library) : null;
+    if (session != null &&
+        session.tracks.isNotEmpty &&
+        player.sequence.isEmpty) {
       try {
         await player.pause();
         await player.setAudioSources(

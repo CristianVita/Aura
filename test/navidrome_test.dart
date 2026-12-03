@@ -141,8 +141,14 @@ void main() {
       expect(request.followRedirects, isFalse);
       expect(request.url.path, '/test/rest/stream.view');
       expect(request.url.queryParameters['id'], 'song');
-      expect(request.url.queryParameters['format'], 'raw');
-      expect(request.url.queryParameters.containsKey('maxBitRate'), isFalse);
+      expect(
+        request.url.queryParameters['format'],
+        requests == 1 ? 'raw' : null,
+      );
+      expect(
+        request.url.queryParameters['maxBitRate'],
+        requests == 1 ? null : '96',
+      );
       expect(request.url.queryParameters['p'], isNull);
       expect(request.url.queryParameters['t'], isNotEmpty);
       return http.Response.bytes(
@@ -162,7 +168,13 @@ void main() {
     final download = await repository.openDownload(uri);
     expect(await download.response.stream.toBytes(), [1, 2, 3]);
     download.close();
-    expect(requests, 1);
+    final limited = await repository.openDownload(
+      uri,
+      quality: NavidromeStreamQuality.limited(96),
+    );
+    expect(await limited.response.stream.toBytes(), [1, 2, 3]);
+    limited.close();
+    expect(requests, 2);
   });
 
   test('URL validation preserves reverse proxy paths and rejects embedded credentials and insecure URLs', () {

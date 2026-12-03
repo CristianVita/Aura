@@ -190,6 +190,44 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
     );
   }
 
+  Future<void> _redownload(AudioTrack track, BuildContext itemContext) async {
+    final strings = itemContext.appStrings;
+    final messenger = ScaffoldMessenger.of(itemContext);
+    bool canReplace() => widget.canRemove(track.uri);
+    if (!canReplace()) {
+      messenger.showSnackBar(SnackBar(content: Text(strings.offlineInQueue)));
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: itemContext,
+      builder: (context) => AlertDialog(
+        title: Text(strings.offlineRedownload),
+        content: Text(strings.offlineRedownloadNotice),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(strings.uiCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(strings.offlineRedownload),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    String message;
+    try {
+      await widget.store.redownload(track, canReplace: canReplace);
+      message = strings.offlineSaved;
+    } on DownloadNetworkException {
+      message = strings.offlineNetworkBlocked;
+    } catch (_) {
+      message = canReplace() ? strings.offlineError : strings.offlineInQueue;
+    }
+    if (mounted) messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
   void _removeWithUndo(AudioTrack track, BuildContext itemContext) {
     if (_pendingRemoval.contains(track.uri)) return;
     final messenger = ScaffoldMessenger.of(itemContext);
@@ -303,15 +341,31 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  trailing: OfflineTrackAction(
-                    store: widget.store,
-                    track: track,
-                    canRemove: widget.canRemove,
-                    onRemove: () => _removeWithUndo(track, context),
-                    iconOnly: true,
-                    onChanged: () {
-                      if (mounted) setState(_refresh);
-                    },
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (identical(widget.store, AudioLibrary.offline))
+                        ListenableBuilder(
+                          listenable: widget.store,
+                          builder: (context, _) => IconButton(
+                            tooltip: context.appStrings.offlineRedownload,
+                            icon: const Icon(Icons.refresh),
+                            onPressed: widget.store.busy(track.uri)
+                                ? null
+                                : () => _redownload(track, context),
+                          ),
+                        ),
+                      OfflineTrackAction(
+                        store: widget.store,
+                        track: track,
+                        canRemove: widget.canRemove,
+                        onRemove: () => _removeWithUndo(track, context),
+                        iconOnly: true,
+                        onChanged: () {
+                          if (mounted) setState(_refresh);
+                        },
+                      ),
+                    ],
                   ),
                   onTap: () async {
                     try {

@@ -19,6 +19,8 @@ An independent Flutter music player for your own music library.
 - Listening history with recent tracks and an option to clear it.
 - [Backup and restore](docs/backup-restore.md) for ratings, favorites, playlists, history and preferences, with preview, safe merging and interrupted-restore recovery.
 - Restored queue, current track, position, shuffle order and repeat mode; reopening stays paused.
+- Advanced settings for restoring the queue at launch and showing the mini-player progress bar.
+- Navidrome downloads for offline playback, with a choice of download quality.
 - Optional minimum-duration and WhatsApp/Telegram folder filters.
 - Windows local library: add music folders, rescan, select visible folders and remove sources without deleting files.
 - Windows audio playback and a sidebar for wide windows; library, favorites and history are stored separately on each device.
@@ -60,7 +62,7 @@ Rate a track using the five stars below its details in the full player, or long-
 
 Choose **Setări → Interfață → Ecran de redare → Mici / Medii / Mari** to change their size. Drag horizontally across the stars for 0.5-star steps; the preview changes while dragging and the final value is saved on release. Tapping a star still selects its whole-star value. Existing integer ratings remain valid.
 
-Choose **Adaugă o sursă → Server Navidrome → Adaugă server Navidrome**. Enter the HTTPS server base URL (including a reverse-proxy subfolder, when applicable), username and password. Refresh or disconnect from the same source screen. Server tracks also appear in the collection and search. Refreshing a nonempty server collection updates its remote metadata; offline playback/downloads are not implemented.
+Choose **Adaugă o sursă → Server Navidrome → Adaugă server Navidrome**. Enter the HTTPS server base URL (including a reverse-proxy subfolder, when applicable), username and password. Refresh or disconnect from the same source screen. Server tracks also appear in the collection and search. Refreshing a nonempty server collection updates its remote metadata. See [offline playback and downloads](docs/offline-downloads.md).
 
 Navidrome uses Subsonic token authentication with a fresh salt per request. Credentials use `flutter_secure_storage`; the library and playback history retain logical track IDs rather than authenticated stream URLs. Only read endpoints are used: ratings, favorites and playlists remain local to Aura. Server covers are displayed inside the app; notification artwork for remote tracks is not implemented. Automated tests use simulated HTTP responses; verification against the user's actual Navidrome server is pending its URL and account.
 
@@ -88,9 +90,17 @@ Regenerate the code-drawn Aura icon with `./tool/generate_brand_assets.ps1` on W
 
 Android is implemented and device-tested. Windows local scanning, persistence and playback are implemented; native playback is checked with WAV audio. File-format support depends on the Windows audio backend and installed codecs. Linux, macOS, web and iOS still need native library and playback integration. iOS is planned last.
 
+The Android Auto integration supports browsing local tracks and favorites and playing a selected track. The projected launcher, catalog, playback, pause and resume were verified with Desktop Head Unit and an isolated APK on OnePlus 8T. [Android Auto details](docs/android-auto-research.md)
+
 Generic cloud sources, other server protocols, synchronization between devices and further interface refinements remain future work. Closing the Windows window exits the player; tray playback and Windows media-key integration are not implemented yet.
 
 Playback position is checkpointed about every three seconds while playing, and on pause, seek, queue changes and app lifecycle transitions. Abrupt process termination may lose the last few seconds. History records after five seconds of actual playback, or after hearing a shorter track through, and keeps the latest 100 distinct tracks. Folder and duration filters affect browsing without deleting media or saved playlist references.
+
+## Help & feedback
+
+Open **Settings → About → Help & feedback** for the documentation and GitHub Issues. Aura is an independent project. For bug reports, include the Aura version, platform and steps to reproduce. Issues are public, so share only details you want to make public. [View or report issues](https://github.com/CristianVita/Aura/issues)
+
+**What’s new** opens the published release notes. [Aura releases](https://github.com/CristianVita/Aura/releases)
 
 ## Local data
 

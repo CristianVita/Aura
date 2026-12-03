@@ -5,6 +5,7 @@ import 'package:aura/playback_settings_controller.dart';
 import 'package:aura/saved_music.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
 
@@ -24,7 +25,7 @@ class _Player extends Fake implements AudioPlayer {
 
 void main() {
   testWidgets(
-    'settings retain nested navigation, collapse sections and disable unavailable features on a narrow screen',
+    'settings retain nested navigation and collapse sections on a narrow screen',
     (tester) async {
       tester.view.physicalSize = const Size(320, 740);
       tester.view.devicePixelRatio = 1;
@@ -57,12 +58,11 @@ void main() {
           ),
         ),
       );
-      expect(
-        tester
-            .widget<ListTile>(find.widgetWithText(ListTile, 'Android Auto'))
-            .onTap,
-        isNull,
-      );
+      final pendingAndroidAuto = find
+          .widgetWithText(ListTile, 'Android Auto')
+          .evaluate()
+          .where((element) => (element.widget as ListTile).onTap == null);
+      expect(pendingAndroidAuto, isEmpty);
       await tester.tap(find.text('Interfață'));
       await tester.pumpAndSettle();
       expect(find.text('Setări de interfață'), findsOneWidget);
@@ -77,6 +77,63 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Ratingul pieselor'), findsOneWidget);
       expect(find.text('Mari'), findsOneWidget);
+      final volumeToggle = find.widgetWithText(
+        SwitchListTile,
+        'Afișează volumul în player',
+      );
+      await tester.ensureVisible(volumeToggle);
+      expect(tester.widget<SwitchListTile>(volumeToggle).value, isFalse);
+      await tester.tap(volumeToggle);
+      await tester.pumpAndSettle();
+      expect(saved.data.audioFeatures.showPlayerVolume, isTrue);
+      expect(tester.widget<SwitchListTile>(volumeToggle).value, isTrue);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      final miniPlayer = find.text('Mini-player');
+      await Scrollable.ensureVisible(tester.element(miniPlayer), alignment: .5);
+      await tester.pumpAndSettle();
+      await tester.tap(miniPlayer);
+      await tester.pumpAndSettle();
+      final previous = find.widgetWithText(SwitchListTile, 'Piesa anterioară');
+      final favorite = find.widgetWithText(SwitchListTile, 'Favorite');
+      final next = find.widgetWithText(SwitchListTile, 'Piesa următoare');
+      expect(tester.widget<SwitchListTile>(previous).value, isFalse);
+      expect(tester.widget<SwitchListTile>(favorite).value, isTrue);
+      expect(tester.widget<SwitchListTile>(next).value, isTrue);
+      tester.widget<SwitchListTile>(previous).onChanged!(true);
+      tester.widget<SwitchListTile>(favorite).onChanged!(false);
+      tester.widget<SwitchListTile>(next).onChanged!(false);
+      final swipe = find.widgetWithText(
+        SwitchListTile,
+        'Glisează pentru a schimba piesa',
+      );
+      expect(tester.widget<SwitchListTile>(swipe).value, isFalse);
+      tester.widget<SwitchListTile>(swipe).onChanged!(true);
+      await tester.pumpAndSettle();
+      final restored = SavedMusicData.decode(saved.data.encode()).audioFeatures;
+      expect(restored.showMiniPrevious, isTrue);
+      expect(restored.showMiniFavorite, isFalse);
+      expect(restored.showMiniNext, isFalse);
+      expect(restored.miniSwipeToSkip, isTrue);
+      expect(restored.showPlayerVolume, isTrue);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      final advancedInterface = find.text('Setări avansate de interfață');
+      await tester.scrollUntilVisible(
+        advancedInterface,
+        180,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await Scrollable.ensureVisible(
+        tester.element(advancedInterface),
+        alignment: .5,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(advancedInterface);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Afișează progresul în mini-player'));
+      await tester.pumpAndSettle();
+      expect(saved.data.audioFeatures.showMiniProgress, isFalse);
       await tester.pageBack();
       await tester.pumpAndSettle();
       await tester.pageBack();
@@ -87,6 +144,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Volumul playerului: 100%'), findsOneWidget);
       expect(find.text('Viteză: 1,00×'), findsNothing);
+      final volumeSlider = tester.widget<Slider>(find.byType(Slider).first);
+      volumeSlider.onChanged!(.45);
+      volumeSlider.onChangeEnd!(.45);
+      await tester.pumpAndSettle();
+      expect(saved.data.playbackVolume, .45);
+      expect(find.text('Volumul playerului: 45%'), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
       await tester.tap(find.text('Redare'));
@@ -140,11 +203,63 @@ void main() {
       expect(find.text('Pe album'), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
+      final advancedPlayback = find.text('Setări avansate de redare');
+      await tester.scrollUntilVisible(
+        advancedPlayback,
+        180,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await Scrollable.ensureVisible(
+        tester.element(advancedPlayback),
+        alignment: .5,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(advancedPlayback);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Restaurează coada la pornire'));
+      await tester.pumpAndSettle();
+      expect(saved.data.audioFeatures.restoreQueueOnLaunch, isFalse);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       await tester.pageBack();
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Surse media'));
       await tester.tap(find.text('Surse media'));
       expect(sources, 1);
+      final helpAndFeedback = find.text('Ajutor și feedback');
+      await tester.scrollUntilVisible(
+        helpAndFeedback,
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await Scrollable.ensureVisible(
+        tester.element(helpAndFeedback),
+        alignment: .5,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(helpAndFeedback);
+      await tester.pumpAndSettle();
+      expect(find.text('Documentația Aura'), findsOneWidget);
+      expect(find.text('Vezi problemele pe GitHub'), findsOneWidget);
+      expect(find.text('Raportează o problemă'), findsOneWidget);
+      expect(
+        find.textContaining('Rapoartele de pe GitHub sunt publice'),
+        findsOneWidget,
+      );
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      const browser = MethodChannel('plugins.flutter.io/url_launcher');
+      String? opened;
+      messenger.setMockMethodCallHandler(browser, (call) async {
+        expect(call.method, 'launch');
+        opened = call.arguments['url'] as String?;
+        return false;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(browser, null));
+      await tester.tap(find.text('Raportează o problemă'));
+      await tester.pumpAndSettle();
+      expect(opened, 'https://github.com/CristianVita/Aura/issues/new');
+      expect(find.text(opened!), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       controls.dispose();

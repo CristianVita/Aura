@@ -12,6 +12,7 @@ import 'generated_files.dart';
 import 'diagnostic_journal.dart';
 import 'playback_memory.dart';
 import 'saved_music.dart';
+import 'storage_location_panel.dart';
 
 class GeneratedFilesScreen extends StatefulWidget {
   const GeneratedFilesScreen({
@@ -34,7 +35,8 @@ class GeneratedFilesScreen extends StatefulWidget {
 }
 
 class _GeneratedFilesScreenState extends State<GeneratedFilesScreen> {
-  late final GeneratedFileStore store = widget.store ?? GeneratedFileStore();
+  late final GeneratedFileStore store =
+      widget.store ?? GeneratedFileStore.shared;
   late Future<List<GeneratedEntry>> entries;
   bool busy = false;
   @override
@@ -264,6 +266,17 @@ class _GeneratedFilesScreenState extends State<GeneratedFilesScreen> {
           children: [
             Text(s.generatedExplanation),
             const SizedBox(height: 16),
+            if (StorageLocationPanel.available && store.supportsMovingBackups)
+              StorageLocationPanel(
+                title: s.backupStorageLocation,
+                path: store.backupStoragePath,
+                move: store.moveBackups,
+                enabled: !busy,
+                onBusy: (value) => setState(() {
+                  busy = value;
+                  if (!value) entries = store.list();
+                }),
+              ),
             FilledButton.tonalIcon(
               key: const ValueKey('generate-backup'),
               onPressed: busy ? null : createBackup,

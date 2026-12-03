@@ -156,7 +156,67 @@ void main() {
           await tester.pump();
         }
         expect(find.byTooltip('Pause'), findsNothing);
+        await tester.tap(navigationIcon(Icons.tune_rounded));
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('Morceau suivant'), findsOneWidget);
+        expect(find.byTooltip('Ajouter aux favoris'), findsOneWidget);
+        expect(find.byTooltip('Morceau précédent'), findsNothing);
+        await tester.tap(find.text('Interface').hitTestable().first);
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.text('Mini-lecteur'),
+          150,
+          scrollable: find.byType(Scrollable).last,
+        );
+        final miniPlayer = find.text('Mini-lecteur');
+        await Scrollable.ensureVisible(
+          tester.element(miniPlayer),
+          alignment: .5,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(miniPlayer);
+        await tester.pumpAndSettle();
+        for (final label in [
+          'Morceau précédent',
+          'Favoris',
+          'Morceau suivant',
+        ]) {
+          await tester.tap(find.widgetWithText(SwitchListTile, label));
+          await tester.pumpAndSettle();
+        }
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('Morceau précédent'), findsOneWidget);
+        expect(find.byTooltip('Ajouter aux favoris'), findsNothing);
+        expect(find.byTooltip('Morceau suivant'), findsNothing);
+        expect(find.byTooltip('Lire'), findsOneWidget);
+
+        await tester.tap(find.text(trackTitle).hitTestable());
+        await tester.pumpAndSettle();
+        final cover = find.byKey(const ValueKey('now-playing-artwork'));
+        final title = find.byKey(const ValueKey('now-playing-title'));
+
+        tester.view.physicalSize =
+            const Size(1024, 600) * tester.view.devicePixelRatio;
+        await tester.pumpAndSettle();
+        expect(
+          tester.getRect(cover).right,
+          lessThan(tester.getRect(title).left),
+        );
+        expect(find.text('Paroles'), findsOneWidget);
+
+        tester.view.physicalSize =
+            const Size(400, 800) * tester.view.devicePixelRatio;
+        await tester.pumpAndSettle();
+        expect(
+          tester.getRect(cover).bottom,
+          lessThan(tester.getRect(title).top),
+        );
+        expect(find.text('Paroles'), findsOneWidget);
       } finally {
+        tester.view.resetPhysicalSize();
         await tester.pumpWidget(const SizedBox());
         await tester.pump();
         PathProviderPlatform.instance = originalPaths;

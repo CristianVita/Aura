@@ -1,4 +1,5 @@
 import 'package:aura/audio_track.dart';
+import 'package:aura/playback_memory_controller.dart';
 import 'package:aura/playback_memory.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
@@ -48,6 +49,39 @@ PlaybackSession session({
 );
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test(
+    'leaving the queue empty at launch preserves history and saved session',
+    () async {
+      final storage = _Storage();
+      final memory = PlaybackMemoryStore(storage);
+      await memory.load();
+      await memory.saveSession(session());
+      await memory.record('a', DateTime.utc(2026));
+      final player = AudioPlayer();
+      final controller = PlaybackMemoryController(
+        player: player,
+        store: memory,
+        onError: () => fail('Playback memory failed'),
+        resolveSources: (_) async =>
+            fail('The disabled session should not resolve audio'),
+      );
+      try {
+        await controller.initialize([
+          track('a'),
+          track('b'),
+        ], restoreQueue: false);
+        await controller.flush();
+        expect(player.sequence, isEmpty);
+        expect(memory.data.history.single.uri, 'a');
+        expect(memory.data.session?.uris, ['a', 'b', 'a']);
+      } finally {
+        controller.dispose();
+        await player.dispose();
+        memory.dispose();
+      }
+    },
+  );
   test('restore preserves duplicate queue entries, index, position and shuffle permutation', () {
     final restored = PlaybackSession.fromJson(session().toJson())
         .resolve([track('a'), track('b')]);

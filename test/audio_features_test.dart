@@ -22,6 +22,9 @@ void main() {
       expect(saved.audioFeatures.keepPausedOnSkip, isTrue);
       expect(saved.audioFeatures.seekButtons, isFalse);
       expect(saved.audioFeatures.pauseWhenDucked, isFalse);
+      expect(saved.audioFeatures.showMiniPrevious, isFalse);
+      expect(saved.audioFeatures.showMiniFavorite, isTrue);
+      expect(saved.audioFeatures.showMiniNext, isTrue);
       expect(saved.audioFeatures.replayGainMode, ReplayGainMode.off);
     },
   );

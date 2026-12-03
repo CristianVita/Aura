@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'app_strings.dart';
 import 'offline_storage.dart';
 import 'playback_cache.dart';
+import 'storage_location_panel.dart';
 
 class OfflineMediaSettings extends StatefulWidget {
   const OfflineMediaSettings({
@@ -11,10 +12,12 @@ class OfflineMediaSettings extends StatefulWidget {
     required this.store,
     required this.onOpenDownloads,
     this.cache,
+    this.canMoveDownloads,
   });
   final OfflineStorage store;
   final VoidCallback? onOpenDownloads;
   final PlaybackCache? cache;
+  final bool Function()? canMoveDownloads;
   @override
   State<OfflineMediaSettings> createState() => _OfflineMediaSettingsState();
 }
@@ -125,6 +128,17 @@ class _OfflineMediaSettingsState extends State<OfflineMediaSettings> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if (StorageLocationPanel.available &&
+              widget.store.supportsMoving &&
+              widget.canMoveDownloads != null)
+            StorageLocationPanel(
+              title: s.offlineStorageLocation,
+              path: widget.store.storagePath,
+              move: (destination) => widget.store.moveStorage(
+                destination,
+                canMove: widget.canMoveDownloads!,
+              ),
+            ),
           if (widget.cache case final cache?) ...[
             SwitchListTile(
               key: const ValueKey('playback-cache-enabled'),
@@ -223,7 +237,7 @@ class _OfflineMediaSettingsState extends State<OfflineMediaSettings> {
           const SizedBox(height: 18),
           FilledButton.icon(
             key: const ValueKey('offline-media-manage'),
-            onPressed: widget.onOpenDownloads,
+            onPressed: widget.store.moving ? null : widget.onOpenDownloads,
             icon: const Icon(Icons.download_done),
             label: Text(s.offlineMediaManage),
           ),

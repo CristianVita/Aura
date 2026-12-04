@@ -165,10 +165,16 @@ class _AudioFeatureSettingsState extends State<_AudioFeatureSettings> {
             _SettingsGroup(
               title: context.appStrings.uiAudioFocus,
               children: [
-                if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
+                if (AudioLibrary.isWindows ||
+                    (!kIsWeb &&
+                        defaultTargetPlatform == TargetPlatform.android))
                   SwitchListTile(
                     title: Text(context.appStrings.focusPauseForInterruption),
-                    subtitle: Text(context.appStrings.focusPauseDescription),
+                    subtitle: Text(
+                      AudioLibrary.isWindows
+                          ? context.appStrings.focusWindowsDescription
+                          : context.appStrings.focusPauseDescription,
+                    ),
                     value: features.pauseWhenDucked,
                     onChanged: enabled
                         ? (value) =>
@@ -178,7 +184,7 @@ class _AudioFeatureSettingsState extends State<_AudioFeatureSettings> {
                 else
                   Padding(
                     padding: const EdgeInsets.all(16),
-                    child: Text(context.appStrings.focusAndroidOnly),
+                    child: Text(context.appStrings.focusSupportedPlatforms),
                   ),
               ],
             ),

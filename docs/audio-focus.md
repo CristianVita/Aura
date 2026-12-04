@@ -1,6 +1,6 @@
 # Audio focus
 
-Aura retains the audio session's normal music behavior by default. On Android, an optional setting under Playback → Audio focus requests a pause when another app requests a temporary interruption that would otherwise allow ducking. It is disabled by default and requires a complete Aura restart to apply. The existing player handles interruption end and may resume playback automatically; platform and app behavior can vary. Other platforms display the setting as unavailable.
+**Playback → Audio focus → Pause for short interruptions** is available on Android and Windows. It is off by default. Restart Aura after changing it. On Android, it requests a pause for a temporary audio focus interruption that would otherwise allow ducking. On Windows, it pauses playback when Core Audio reports a communications session.
 
 The preference is stored with the other audio settings and participates in backups that include settings. Legacy data leaves it off. Unit and widget tests cover the default, serialization, session configuration and platform-specific controls. An isolated APK on a OnePlus 8T used two silent WAV tracks and a synthetic `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK` request during crossfade. With the option enabled, the main player paused, the overlap was cancelled, and playback resumed after focus returned.
 
@@ -13,7 +13,7 @@ On 3 December 2026, the OnePlus 8T received and answered a real incoming call. T
 ## Backend capabilities
 
 - **Android.** The pinned `audio_session` uses Android audio focus and keeps the native request until focus is abandoned. This explains the restart requirement for changing the request's ducking behavior. The main decoder handles transient interruptions through `just_audio`. The secondary decoder relies on Aura cancelling the crossfade when the main player pauses. [Android audio focus](https://developer.android.com/media/optimize/audio-focus)
-- **Windows.** The pinned `audio_session` provides interruption events through its Android and iOS implementations. `just_audio_windows_plus` 0.5.6 uses WinRT `MediaPlayer`, but its event channel does not expose `AudioStateMonitor.SoundLevelChanged` to Dart. Windows can attenuate audio according to its Communications settings when another app opens a communications stream. Some calling apps handle their own mixing. Adding a Windows pause policy would require forwarding native events to Aura and validating them with a communications stream and both crossfade decoders. [Windows audio state monitoring](https://learn.microsoft.com/en-us/windows/apps/develop/media-authoring-processing/detect-and-respond-to-audio-state-changes)
+- **Windows.** The runner subscribes to Core Audio notifications on the default communications output. Aura pauses the main player, cancels the in-progress crossfade and waits until all observed communications sessions have ended. It resumes automatically if it paused an active track and the user has not issued a playback command that cancels resumption. A change of Windows communications output also cancels pending resumption. Calling apps that handle their own audio mixing can run without emitting these system notifications. [Core Audio ducking notifications](https://learn.microsoft.com/en-us/windows/win32/coreaudio/getting-ducking-events-from-a-communication-device)
 
 ## Windows probe
 
@@ -32,4 +32,12 @@ Get-Content build/audio-focus-probe/monitor.log
 
 On 18 November 2026, both monitored players started at `Full` and neither emitted a level-change event during a silent WinRT or WASAPI communications stream.
 
-On 3 December 2026, the probe also subscribed to Core Audio notifications on the default render endpoints. Both a quiet WinRT tone (`--communications-tone`) and a silent WASAPI communications stream triggered start and end notifications while both players still reported `Full`. In `--pause-on-communications` mode, the silent WASAPI stream paused both players within about 40 ms of the start notification and resumed them within about 50 ms of the end notification. The probe handled one synthetic communications session at a time. An Aura integration would also need to preserve user playback intent and handle overlapping sessions. [Core Audio ducking notifications](https://learn.microsoft.com/en-us/windows/win32/coreaudio/getting-ducking-events-from-a-communication-device)
+On 3 December 2026, the probe also subscribed to Core Audio notifications on the default render endpoints. Both a quiet WinRT tone (`--communications-tone`) and a silent WASAPI communications stream triggered start and end notifications while both players still reported `Full`. In `--pause-on-communications` mode, the silent WASAPI stream paused both players within about 40 ms of the start notification and resumed them within about 50 ms of the end notification.
+
+The [Windows integration test](../integration_test/windows_audio_focus_manual.dart) uses Aura's real runner and player with in-memory settings. It verifies interruption during crossfade, the held position while two synthetic sessions overlap, resumption after both sessions and cancellation of automatic resumption by a manual pause. Run it with the native probe compiled above and set `$silentWav` to the absolute path of a 20-second silent PCM WAV.
+
+```powershell
+flutter test integration_test/windows_audio_focus_manual.dart -d windows `
+  --dart-define="AURA_WINDOWS_FOCUS_PROBE=$probe" `
+  --dart-define="AURA_WINDOWS_FOCUS_WAV=$silentWav"
+```

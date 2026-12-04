@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 
 import 'audio_track.dart';
 
+enum OfflineRemovalState { available, queued, current }
+
 class OfflineMediaUsage {
   const OfflineMediaUsage({required this.tracks, required this.bytes});
   final int tracks;

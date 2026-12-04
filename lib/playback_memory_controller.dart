@@ -13,11 +13,13 @@ class PlaybackMemoryController with WidgetsBindingObserver {
     required this.store,
     required this.onError,
     this.resolveSources,
+    this.runQueueOperation,
   });
   final AudioPlayer player;
   final PlaybackMemoryStore store;
   final VoidCallback onError;
   final Future<List<AudioSource>> Function(List<AudioTrack>)? resolveSources;
+  final Future<void> Function(Future<void> Function())? runQueueOperation;
   final _history = ListeningProgress();
   final _clock = Stopwatch()..start();
   final _subscriptions = <StreamSubscription<dynamic>>[];
@@ -45,21 +47,24 @@ class PlaybackMemoryController with WidgetsBindingObserver {
       return;
     }
     final session = restoreQueue ? store.data.session?.resolve(library) : null;
-    if (session != null &&
-        session.tracks.isNotEmpty &&
-        player.sequence.isEmpty) {
+    if (session != null && session.tracks.isNotEmpty) {
       try {
-        await player.pause();
-        await player.setAudioSources(
-          await (resolveSources?.call(session.tracks) ??
-              Future.wait(session.tracks.map(sourceForTrack))),
-          initialIndex: session.index,
-          initialPosition: Duration(milliseconds: session.positionMs),
-          shuffleOrder: RestoredShuffleOrder(session.order),
-        );
-        await player.setLoopMode(session.loop);
-        await player.setShuffleModeEnabled(session.shuffle);
-        _hasLoadedQueue = true;
+        Future<void> restore() async {
+          if (_disposed || player.sequence.isNotEmpty) return;
+          await player.pause();
+          await player.setAudioSources(
+            await (resolveSources?.call(session.tracks) ??
+                Future.wait(session.tracks.map(sourceForTrack))),
+            initialIndex: session.index,
+            initialPosition: Duration(milliseconds: session.positionMs),
+            shuffleOrder: RestoredShuffleOrder(session.order),
+          );
+          await player.setLoopMode(session.loop);
+          await player.setShuffleModeEnabled(session.shuffle);
+          _hasLoadedQueue = true;
+        }
+
+        await (runQueueOperation?.call(restore) ?? restore());
       } catch (_) {
         if (!_disposed) onError();
       }

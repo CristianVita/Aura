@@ -54,7 +54,7 @@ void main() {
     MaterialApp(
       home: OfflineDownloadsScreen(
         store: TestStore(),
-        canRemove: (_) => true,
+        removalState: (_) => OfflineRemovalState.available,
         onPlay: (_, _) async {},
       ),
     ),

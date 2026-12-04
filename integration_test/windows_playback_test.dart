@@ -220,6 +220,72 @@ void main() {
       await timerPlayback;
       await player.stop();
       await playing;
+
+      final download = await file.copy('${directory.path}/Offline test.wav');
+      const offlineUri = 'aura://navidrome/synthetic/offline';
+      AudioSource source(File audio, String uri, String title) =>
+          AudioSource.file(
+            audio.path,
+            tag: AudioTrack(
+              id: title,
+              uri: uri,
+              title: title,
+              artist: 'Synthetic',
+              album: '',
+              durationMs: 6000,
+            ).toMediaItem(),
+          );
+      final current = source(file, file.absolute.uri.toString(), 'Current');
+      final tail = source(file, file.absolute.uri.toString(), 'Tail');
+      await player.setAudioSources(
+        [
+          source(download, offlineUri, 'Earlier'),
+          current,
+          source(download, offlineUri, 'Later'),
+          tail,
+        ],
+        initialIndex: 1,
+        initialPosition: const Duration(milliseconds: 1500),
+      );
+      Future<void> deleteDownload() async {
+        await download.delete();
+      }
+
+      expect(
+        await runtime.removeOfflineDownload(
+          file.absolute.uri.toString(),
+          removeFromQueue: true,
+          remove: () async => fail('The paused current track is protected'),
+        ),
+        isFalse,
+      );
+      expect(
+        await runtime.removeOfflineDownload(
+          offlineUri,
+          removeFromQueue: false,
+          remove: () async => fail('Queue removal needs confirmation'),
+        ),
+        isFalse,
+      );
+      await player.setVolume(0);
+      await runtime.play();
+      final position = player.position;
+      expect(
+        await runtime.removeOfflineDownload(
+          offlineUri,
+          removeFromQueue: true,
+          remove: deleteDownload,
+        ),
+        isTrue,
+      );
+      expect(await download.exists(), isFalse);
+      expect(player.sequence, [current, tail]);
+      expect(player.sequenceState.currentSource, same(current));
+      expect(player.playing, isTrue);
+      expect(
+        player.position.inMilliseconds,
+        closeTo(position.inMilliseconds, 250),
+      );
     } finally {
       controls?.dispose();
       store.dispose();

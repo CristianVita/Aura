@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 
 import 'audio_features.dart';
@@ -14,6 +15,8 @@ import 'audio_sources.dart';
 import 'audio_track.dart';
 import 'cached_playback_source.dart';
 import 'car_media_catalog.dart';
+import 'communication_pause.dart';
+import 'offline_storage.dart';
 import 'playback_cache.dart';
 import 'playback_prefetch.dart';
 import 'replay_gain.dart';
@@ -103,7 +106,10 @@ class AuraAudioRuntime {
   late final AndroidEqualizer? equalizer;
   AudioPlayer? _incoming;
   AuraMediaHandler? _handler;
+  CommunicationPause? _communicationPause;
+  StreamSubscription<dynamic>? _windowsFocus;
   Future<void> _queueLoad = Future.value();
+  bool _removingDownload = false;
   AndroidEqualizer? _incomingEqualizer;
   final _subscriptions = <StreamSubscription<dynamic>>[];
   Timer? _ticker;
@@ -111,6 +117,7 @@ class AuraAudioRuntime {
   IndexedAudioSource? _incomingSource;
   int? _targetIndex;
   String? _targetUri;
+  String? _preparingUri;
   bool _preparing = false,
       _overlapping = false,
       _handoff = false,
@@ -134,7 +141,8 @@ class AuraAudioRuntime {
   }
 
   Future<void> loadQueue(List<AudioTrack> tracks, int index) {
-    final next = _queueLoad.then((_) async {
+    _cancelCommunicationResume();
+    return runQueueOperation(() async {
       await player.pause();
       await player.setAudioSources(
         await sourcesForQueue(tracks),
@@ -142,9 +150,86 @@ class AuraAudioRuntime {
         initialPosition: Duration.zero,
       );
     });
+  }
+
+  Future<T> runQueueOperation<T>(Future<T> Function() change) {
+    final next = _queueLoad.then((_) => change());
     _queueLoad = next.then<void>((_) {}, onError: (Object _, StackTrace _) {});
     return next;
   }
+
+  Future<void> loadOfflineTrack(
+    AudioTrack track,
+    Future<Uri?> Function() resolve,
+  ) {
+    _cancelCommunicationResume();
+    return runQueueOperation(() async {
+      final local = await resolve();
+      if (local == null) throw StateError('Offline file unavailable');
+      await player.pause();
+      await player.setAudioSource(
+        AudioSource.uri(local, tag: track.toMediaItem()),
+      );
+    });
+  }
+
+  OfflineRemovalState offlineRemovalState(String uri) {
+    if (audioTrackOf(player.sequenceState.currentSource)?.uri == uri) {
+      return OfflineRemovalState.current;
+    }
+    return player.sequence.any((source) => audioTrackOf(source)?.uri == uri)
+        ? OfflineRemovalState.queued
+        : OfflineRemovalState.available;
+  }
+
+  Future<bool> removeOfflineDownload(
+    String uri, {
+    required bool removeFromQueue,
+    required Future<void> Function() remove,
+  }) => runQueueOperation(() async {
+    final state = offlineRemovalState(uri);
+    final removesQueueEntries = state == OfflineRemovalState.queued;
+    if (state == OfflineRemovalState.current ||
+        (removesQueueEntries && (!removeFromQueue || _preparing || _handoff)) ||
+        _preparingUri == uri) {
+      return false;
+    }
+    final incoming = _incoming;
+    final incomingUsesDownload =
+        audioTrackOf(incoming?.sequenceState.currentSource)?.uri == uri;
+    _removingDownload = removesQueueEntries || incomingUsesDownload;
+    try {
+      if ((removesQueueEntries && transitioning) || incomingUsesDownload) {
+        await cancelTransition();
+      }
+      if (incomingUsesDownload) {
+        await incoming?.stop();
+        await incoming?.clearAudioSources();
+      }
+      final matches = player.sequence
+          .where((source) => audioTrackOf(source)?.uri == uri)
+          .toList()
+          .reversed;
+      for (final source in matches) {
+        if (offlineRemovalState(uri) == OfflineRemovalState.current) {
+          return false;
+        }
+        final index = player.sequence.indexOf(source);
+        if (index < 0) continue;
+        await editQueuePreservingCurrent(
+          player,
+          () => player.removeAudioSourceAt(index),
+        );
+      }
+      if (offlineRemovalState(uri) != OfflineRemovalState.available) {
+        return false;
+      }
+      await remove();
+      return true;
+    } finally {
+      _removingDownload = false;
+    }
+  });
 
   Future<CarMediaCatalog> _loadCarCatalog() async {
     const library = AudioLibrary();
@@ -239,6 +324,30 @@ class AuraAudioRuntime {
   }
 
   Future<void> initializeService() async {
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
+      if (features.pauseWhenDucked && _windowsFocus == null) {
+        final policy = _communicationPause = CommunicationPause(
+          isPlaying: () =>
+              player.playing &&
+              player.processingState != ProcessingState.completed,
+          pause: () async {
+            _fadeGeneration = 0;
+            await Future.wait([cancelTransition(), player.pause()]);
+          },
+          resume: () => unawaited(player.play().catchError((Object _) {})),
+        );
+        _windowsFocus =
+            const EventChannel(
+              'com.example.symphonium_clone/windows_audio_focus',
+            ).receiveBroadcastStream().listen(
+              (event) => unawaited(
+                policy.update(event as bool?).catchError((Object _) {}),
+              ),
+              onError: (Object _) => unawaited(policy.update(null)),
+            );
+      }
+      return;
+    }
     if (kIsWeb ||
         defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS ||
@@ -393,7 +502,7 @@ class AuraAudioRuntime {
   }
 
   Future<void> _tick() async {
-    if (_disposed || _tickBusy || _handoff) return;
+    if (_disposed || _tickBusy || _handoff || _removingDownload) return;
     _tickBusy = true;
     try {
       if (allowCrossfade?.call() == false) {
@@ -442,7 +551,9 @@ class AuraAudioRuntime {
         }
         final remaining =
             (duration - player.position).inMilliseconds / 1000 / player.speed;
-        if (remaining <= features.crossfadeSeconds && remaining > .25) {
+        if (!_removingDownload &&
+            remaining <= features.crossfadeSeconds &&
+            remaining > .25) {
           unawaited(_prepare(next));
         }
       }
@@ -460,6 +571,7 @@ class AuraAudioRuntime {
     final source = player.sequenceState.currentSource;
     final nextSource = player.sequence[index];
     final track = audioTrackOf(nextSource);
+    _preparingUri = track?.uri;
     try {
       if (track == null ||
           (track.durationMs > 0 &&
@@ -503,6 +615,7 @@ class AuraAudioRuntime {
       await cancelTransition();
     } finally {
       _preparing = false;
+      _preparingUri = null;
     }
   }
 
@@ -572,7 +685,10 @@ class AuraAudioRuntime {
     if (!_disposed && _fadeGeneration == 0) await _gain(player, baseVolume);
   }
 
+  void _cancelCommunicationResume() => _communicationPause?.cancelResume();
+
   Future<void> play() async {
+    _cancelCommunicationResume();
     if (player.processingState == ProcessingState.completed) {
       await player.seek(Duration.zero);
     }
@@ -594,6 +710,7 @@ class AuraAudioRuntime {
   }
 
   Future<void> pause() async {
+    _cancelCommunicationResume();
     await cancelTransition();
     if (!player.playing || features.fadeMilliseconds == 0) {
       await player.pause();
@@ -615,6 +732,7 @@ class AuraAudioRuntime {
   }
 
   Future<void> skip(bool next) async {
+    _cancelCommunicationResume();
     await cancelTransition();
     final paused = !player.playing;
     if (next ? player.hasNext : player.hasPrevious) {
@@ -625,6 +743,8 @@ class AuraAudioRuntime {
 
   Future<void> dispose() async {
     _disposed = true;
+    await _windowsFocus?.cancel();
+    await _communicationPause?.update(null);
     playbackCache.removeListener(_syncPrefetch);
     _prefetch.select(null);
     _handler?.detachLocale();

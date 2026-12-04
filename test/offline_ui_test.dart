@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:aura/appearance_app.dart';
 import 'package:aura/audio_track.dart';
+import 'package:aura/offline_storage.dart';
 import 'package:aura/offline_store.dart';
 import 'package:aura/offline_ui.dart';
 import 'package:aura/saved_music.dart';
@@ -119,7 +120,7 @@ void main() {
           body: OfflineTrackAction(
             store: offline,
             track: track,
-            canRemove: (_) => false,
+            removalState: (_) => OfflineRemovalState.current,
           ),
         ),
       ),
@@ -151,8 +152,8 @@ void main() {
           store: saved,
           home: OfflineDownloadsScreen(
             store: offline,
-            canRemove: (_) => true,
-            onPlay: (_, uri) async => played = uri,
+            removalState: (_) => OfflineRemovalState.available,
+            onPlay: (_, resolve) async => played = await resolve(),
           ),
         ),
       );
@@ -181,7 +182,7 @@ void main() {
         store: saved,
         home: OfflineDownloadsScreen(
           store: offline,
-          canRemove: (_) => true,
+          removalState: (_) => OfflineRemovalState.available,
           onPlay: (_, _) async {},
         ),
       ),
@@ -211,7 +212,7 @@ void main() {
       store: saved,
       home: OfflineDownloadsScreen(
         store: offline,
-        canRemove: (_) => true,
+        removalState: (_) => OfflineRemovalState.available,
         onPlay: (_, _) async {},
       ),
     );
@@ -236,6 +237,56 @@ void main() {
     saved.dispose();
   });
   testWidgets(
+    'a queued download needs confirmation and undo precedes the queue edit',
+    (tester) async {
+      final saved = SavedMusicStore(MemorySavedMusicStorage());
+      await saved.load();
+      final offline = FakeDownloads()..exists = true;
+      var removals = 0;
+      await tester.pumpWidget(
+        AuraAppearanceApp(
+          store: saved,
+          home: OfflineDownloadsScreen(
+            store: offline,
+            removalState: (_) => OfflineRemovalState.queued,
+            onPlay: (_, _) async {},
+            delete: (uri, {required removeFromQueue}) async {
+              expect(removeFromQueue, isTrue);
+              removals++;
+              await offline.remove(uri);
+              return true;
+            },
+          ),
+        ),
+      );
+      final remove = find.byKey(const ValueKey('offline-track-action'));
+      final confirm = find.byKey(
+        const ValueKey('offline-remove-queued-confirm'),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      expect(confirm, findsOneWidget);
+      expect(removals, 0);
+      await tester.tap(confirm);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('offline-undo')));
+      await tester.pumpAndSettle();
+      expect(removals, 0);
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      await tester.tap(confirm);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 9));
+      await tester.pumpAndSettle();
+      expect(removals, 1);
+      expect(offline.exists, isFalse);
+      await tester.pumpWidget(const SizedBox());
+      offline.dispose();
+      saved.dispose();
+    },
+  );
+  testWidgets(
     'queued track is protected if playback starts during undo window',
     (tester) async {
       final saved = SavedMusicStore(MemorySavedMusicStorage());
@@ -247,7 +298,9 @@ void main() {
           store: saved,
           home: OfflineDownloadsScreen(
             store: offline,
-            canRemove: (_) => removable,
+            removalState: (_) => removable
+                ? OfflineRemovalState.available
+                : OfflineRemovalState.current,
             onPlay: (_, _) async {},
           ),
         ),

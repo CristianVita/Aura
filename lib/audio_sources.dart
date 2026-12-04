@@ -6,6 +6,24 @@ import 'cached_playback_source.dart';
 import 'navidrome.dart';
 import 'playback_cache.dart';
 
+Future<void> editQueuePreservingCurrent(
+  AudioPlayer player,
+  Future<void> Function() change,
+) async {
+  final current = player.sequenceState.currentSource;
+  final position = player.position;
+  // An ended playlist can still have playing=true. Keep an edit from
+  // advancing it when the native timeline becomes playable again.
+  if (player.processingState == ProcessingState.completed) {
+    await player.pause();
+  }
+  await change();
+  final index = current == null ? -1 : player.sequence.indexOf(current);
+  if (index >= 0 && !identical(player.sequenceState.currentSource, current)) {
+    await player.seek(position, index: index);
+  }
+}
+
 Future<AudioSource> sourceForCrossfade(
   IndexedAudioSource queued,
   AudioTrack track,

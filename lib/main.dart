@@ -55,6 +55,7 @@ import 'album_cover_ui.dart';
 import 'album_artwork.dart';
 import 'personal_albums.dart';
 import 'offline_ui.dart';
+import 'offline_storage.dart';
 import 'background_downloads_ui.dart';
 import 'generated_files_screen.dart';
 import 'diagnostic_journal.dart';
@@ -301,6 +302,7 @@ class _PlayerShellState extends State<PlayerShell> {
       player: _player,
       store: _memory,
       resolveSources: _audioRuntime.sourcesForQueue,
+      runQueueOperation: _audioRuntime.runQueueOperation,
       onError: () {
         diagnosticJournal.record(DiagnosticEventCode.playbackMemoryError);
         if (mounted) {
@@ -409,7 +411,8 @@ class _PlayerShellState extends State<PlayerShell> {
         builder: (_) => OfflineDownloadsScreen(
           store: AudioLibrary.offline,
           onPlay: _playOfflineTrack,
-          canRemove: _canRemoveOffline,
+          removalState: _audioRuntime.offlineRemovalState,
+          delete: _deleteOfflineDownload,
           playerBar: _routePlayerBar(),
         ),
       ),
@@ -690,8 +693,14 @@ class _PlayerShellState extends State<PlayerShell> {
     }
   }
 
-  bool _canRemoveOffline(String uri) =>
-      !_player.sequence.any((source) => audioTrackOf(source)?.uri == uri);
+  Future<bool> _deleteOfflineDownload(
+    String uri, {
+    required bool removeFromQueue,
+  }) => _audioRuntime.removeOfflineDownload(
+    uri,
+    removeFromQueue: removeFromQueue,
+    remove: () => AudioLibrary.offline.remove(uri),
+  );
 
   bool _canMoveOfflineStorage() =>
       !backgroundDownloads.running &&
@@ -704,21 +713,19 @@ class _PlayerShellState extends State<PlayerShell> {
                 false),
       );
 
-  Future<void> _playOfflineTrack(AudioTrack track, Uri local) async {
+  Future<void> _playOfflineTrack(
+    AudioTrack track,
+    Future<Uri?> Function() resolve,
+  ) async {
     FocusManager.instance.primaryFocus?.unfocus();
     _memoryController.beginQueueChange();
     try {
-      await _player.pause();
-      await _player.setAudioSource(
-        AudioSource.uri(local, tag: track.toMediaItem()),
-      );
+      await _audioRuntime.loadOfflineTrack(track, resolve);
+    } finally {
       _memoryController.endQueueChange();
-      await _memoryController.flush();
-      await _audioRuntime.play();
-    } catch (_) {
-      _memoryController.endQueueChange();
-      if (mounted) _showMessage(context.appStrings.offlineError);
     }
+    await _memoryController.flush();
+    await _audioRuntime.play();
   }
 
   Future<void> _openNowPlaying() async {
@@ -1116,7 +1123,8 @@ class _PlayerShellState extends State<PlayerShell> {
   Widget build(BuildContext context) => _RenameScope(
     onRename: _renameTrack,
     onOfflineChanged: () => unawaited(_loadLibrary(restorePlayback: false)),
-    canRemoveOffline: _canRemoveOffline,
+    offlineRemovalState: _audioRuntime.offlineRemovalState,
+    deleteOffline: _deleteOfflineDownload,
     child: _buildShell(context),
   );
 
@@ -2103,12 +2111,14 @@ class _RenameScope extends InheritedWidget {
   const _RenameScope({
     required this.onRename,
     required this.onOfflineChanged,
-    required this.canRemoveOffline,
+    required this.offlineRemovalState,
+    required this.deleteOffline,
     required super.child,
   });
   final Future<void> Function(AudioTrack) onRename;
   final VoidCallback onOfflineChanged;
-  final bool Function(String) canRemoveOffline;
+  final OfflineRemovalState Function(String) offlineRemovalState;
+  final OfflineDelete deleteOffline;
   static _RenameScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_RenameScope>();
   @override
@@ -2187,7 +2197,8 @@ Future<void> _showTrackDetails(BuildContext context, AudioTrack track) {
                 store: AudioLibrary.offline,
                 track: track,
                 onChanged: rename?.onOfflineChanged,
-                canRemove: rename?.canRemoveOffline,
+                removalState: rename?.offlineRemovalState,
+                delete: rename?.deleteOffline,
               ),
             Center(
               child: TrackRating(key: ValueKey(track.uri), uri: track.uri),

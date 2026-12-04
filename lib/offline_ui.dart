@@ -8,21 +8,28 @@ import 'download_network_policy.dart';
 import 'audio_library.dart';
 import 'background_downloads_ui.dart';
 
+typedef OfflineDelete = Future<bool> Function(
+  String uri, {
+  required bool removeFromQueue,
+});
+
 class OfflineTrackAction extends StatelessWidget {
   const OfflineTrackAction({
     super.key,
     required this.store,
     required this.track,
     this.onChanged,
-    this.canRemove,
+    this.removalState,
+    this.delete,
     this.onRemove,
     this.iconOnly = false,
   });
   final OfflineStorage store;
   final AudioTrack track;
   final VoidCallback? onChanged;
-  final bool Function(String)? canRemove;
-  final VoidCallback? onRemove;
+  final OfflineRemovalState Function(String)? removalState;
+  final OfflineDelete? delete;
+  final ValueChanged<bool>? onRemove;
   final bool iconOnly;
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -37,15 +44,48 @@ class OfflineTrackAction extends StatelessWidget {
         final VoidCallback? onPressed = busy
             ? null
             : () async {
-                if (saved && (canRemove == null || !canRemove!(track.uri))) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(context.appStrings.offlineInQueue)),
-                  );
-                  return;
-                }
-                if (saved && onRemove != null) {
-                  onRemove!();
-                  return;
+                var removeFromQueue = false;
+                if (saved) {
+                  final state = removalState?.call(track.uri);
+                  if (state == null ||
+                      state == OfflineRemovalState.current ||
+                      (state == OfflineRemovalState.queued && delete == null)) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(context.appStrings.offlineInQueue),
+                      ),
+                    );
+                    return;
+                  }
+                  if (state == OfflineRemovalState.queued) {
+                    final strings = context.appStrings;
+                    final confirmed = await showDialog<bool>(
+                      context: context,
+                      builder: (context) => AlertDialog(
+                        title: Text(strings.offlineRemove),
+                        content: Text(strings.offlineRemoveQueuedNotice),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: Text(strings.uiCancel),
+                          ),
+                          FilledButton(
+                            key: const ValueKey(
+                              'offline-remove-queued-confirm',
+                            ),
+                            onPressed: () => Navigator.pop(context, true),
+                            child: Text(strings.offlineRemove),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (confirmed != true || !context.mounted) return;
+                    removeFromQueue = true;
+                  }
+                  if (onRemove != null) {
+                    onRemove!(removeFromQueue);
+                    return;
+                  }
                 }
                 if (!saved) {
                   final confirmed = await showDialog<String>(
@@ -100,7 +140,22 @@ class OfflineTrackAction extends StatelessWidget {
                 }
                 try {
                   if (saved) {
-                    await store.remove(track.uri);
+                    if (!await _deleteDownload(
+                      store,
+                      track.uri,
+                      removalState!,
+                      delete,
+                      removeFromQueue: removeFromQueue,
+                    )) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(context.appStrings.offlineInQueue),
+                          ),
+                        );
+                      }
+                      return;
+                    }
                   } else {
                     await store.download(track);
                   }
@@ -159,17 +214,34 @@ class OfflineTrackAction extends StatelessWidget {
   );
 }
 
+Future<bool> _deleteDownload(
+  OfflineStorage store,
+  String uri,
+  OfflineRemovalState Function(String) removalState,
+  OfflineDelete? delete, {
+  required bool removeFromQueue,
+}) async {
+  if (delete != null) {
+    return delete(uri, removeFromQueue: removeFromQueue);
+  }
+  if (removalState(uri) != OfflineRemovalState.available) return false;
+  await store.remove(uri);
+  return true;
+}
+
 class OfflineDownloadsScreen extends StatefulWidget {
   const OfflineDownloadsScreen({
     super.key,
     required this.store,
     required this.onPlay,
-    required this.canRemove,
+    required this.removalState,
+    this.delete,
     this.playerBar,
   });
   final OfflineStorage store;
-  final Future<void> Function(AudioTrack, Uri) onPlay;
-  final bool Function(String) canRemove;
+  final Future<void> Function(AudioTrack, Future<Uri?> Function()) onPlay;
+  final OfflineRemovalState Function(String) removalState;
+  final OfflineDelete? delete;
   final Widget? playerBar;
   @override
   State<OfflineDownloadsScreen> createState() => _OfflineDownloadsScreenState();
@@ -193,7 +265,8 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
   Future<void> _redownload(AudioTrack track, BuildContext itemContext) async {
     final strings = itemContext.appStrings;
     final messenger = ScaffoldMessenger.of(itemContext);
-    bool canReplace() => widget.canRemove(track.uri);
+    bool canReplace() =>
+        widget.removalState(track.uri) == OfflineRemovalState.available;
     if (!canReplace()) {
       messenger.showSnackBar(SnackBar(content: Text(strings.offlineInQueue)));
       return;
@@ -228,7 +301,11 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
     if (mounted) messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
-  void _removeWithUndo(AudioTrack track, BuildContext itemContext) {
+  void _removeWithUndo(
+    AudioTrack track,
+    BuildContext itemContext, {
+    required bool removeFromQueue,
+  }) {
     if (_pendingRemoval.contains(track.uri)) return;
     final messenger = ScaffoldMessenger.of(itemContext);
     final strings = context.appStrings;
@@ -269,15 +346,24 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
       if (!mounted) return;
       if (reason == SnackBarClosedReason.timeout) {
         try {
-          if (!widget.canRemove(track.uri)) {
+          if (!await _deleteDownload(
+                widget.store,
+                track.uri,
+                widget.removalState,
+                widget.delete,
+                removeFromQueue: removeFromQueue,
+              ) &&
+              mounted) {
             messenger.showSnackBar(
               SnackBar(content: Text(strings.offlineInQueue)),
             );
-          } else {
-            await widget.store.remove(track.uri);
           }
         } catch (_) {
-          messenger.showSnackBar(SnackBar(content: Text(strings.offlineError)));
+          if (mounted) {
+            messenger.showSnackBar(
+              SnackBar(content: Text(strings.offlineError)),
+            );
+          }
         }
       }
       if (mounted) {
@@ -358,8 +444,13 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
                       OfflineTrackAction(
                         store: widget.store,
                         track: track,
-                        canRemove: widget.canRemove,
-                        onRemove: () => _removeWithUndo(track, context),
+                        removalState: widget.removalState,
+                        delete: widget.delete,
+                        onRemove: (removeFromQueue) => _removeWithUndo(
+                          track,
+                          context,
+                          removeFromQueue: removeFromQueue,
+                        ),
                         iconOnly: true,
                         onChanged: () {
                           if (mounted) setState(_refresh);
@@ -369,11 +460,10 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
                   ),
                   onTap: () async {
                     try {
-                      final local = await widget.store.localUri(track.uri);
-                      if (local == null) {
-                        throw StateError('Offline file unavailable');
-                      }
-                      await widget.onPlay(track, local);
+                      await widget.onPlay(
+                        track,
+                        () => widget.store.localUri(track.uri),
+                      );
                     } catch (_) {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(

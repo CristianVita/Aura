@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 
 import 'audio_track.dart';
+import 'audio_sources.dart';
 import 'saved_music.dart';
 import 'track_artwork.dart';
 
@@ -123,22 +124,6 @@ class PlaybackQueueSheet extends StatefulWidget {
 class _PlaybackQueueSheetState extends State<PlaybackQueueSheet> {
   bool _busy = false;
 
-  Future<void> _preserveCurrent(Future<void> Function() change) async {
-    final player = widget.player;
-    final current = player.sequenceState.currentSource;
-    final position = player.position;
-    // An ended playlist can still have playing=true. Keep an edit from
-    // advancing it when the native timeline becomes playable again.
-    if (player.processingState == ProcessingState.completed) {
-      await player.pause();
-    }
-    await change();
-    final index = current == null ? -1 : player.sequence.indexOf(current);
-    if (index >= 0 && !identical(player.sequenceState.currentSource, current)) {
-      await player.seek(position, index: index);
-    }
-  }
-
   Future<void> _edit(Future<void> Function() action) async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -215,7 +200,8 @@ class _PlaybackQueueSheetState extends State<PlaybackQueueSheet> {
                             final actual = player.sequence.indexOf(source);
                             if (actual < 0) return;
                             _edit(
-                              () => _preserveCurrent(
+                              () => editQueuePreservingCurrent(
+                                player,
                                 () => player.moveAudioSource(actual, newIndex),
                               ),
                             );
@@ -300,7 +286,8 @@ class _PlaybackQueueSheetState extends State<PlaybackQueueSheet> {
                                               await player.stop();
                                               await player.clearAudioSources();
                                             } else {
-                                              await _preserveCurrent(
+                                              await editQueuePreservingCurrent(
+                                                player,
                                                 () =>
                                                     player.removeAudioSourceAt(
                                                       actual,

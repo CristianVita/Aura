@@ -177,9 +177,13 @@ void main() {
         await tester.ensureVisible(find.text('Focalizare audio'));
         await tester.tap(find.text('Focalizare audio'));
         await tester.pumpAndSettle();
-        expect(find.byType(SwitchListTile), findsNothing);
+        final focus = tester.widget<SwitchListTile>(
+          find.byType(SwitchListTile),
+        );
+        expect(focus.value, isFalse);
+        expect(focus.onChanged, isNotNull);
         expect(
-          find.text('Această opțiune este disponibilă doar pe Android.'),
+          find.textContaining('Windows detectează o sesiune de comunicații'),
           findsOneWidget,
         );
       } finally {

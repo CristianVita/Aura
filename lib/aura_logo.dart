@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
@@ -34,23 +32,21 @@ class _AuraMark extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
-    canvas.scale(size.width / 512, size.height / 512);
+    canvas.scale(size.width / 72, size.height / 72);
+    canvas.translate(-18, -18);
     final stroke = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 28
+      ..strokeWidth = 7
       ..strokeCap = StrokeCap.round;
-    canvas.drawArc(
-      const Rect.fromLTWH(106, 106, 300, 300),
-      math.pi / 4,
-      math.pi * 1.5,
-      false,
-      stroke,
-    );
-    canvas.drawLine(const Offset(216, 232), const Offset(216, 280), stroke);
-    canvas.drawLine(const Offset(256, 192), const Offset(256, 320), stroke);
-    canvas.drawLine(const Offset(296, 232), const Offset(296, 280), stroke);
-    canvas.drawCircle(const Offset(406, 256), 18, Paint()..color = color);
+    final wave = Path()
+      ..moveTo(28, 54)
+      ..lineTo(32, 54)
+      ..cubicTo(39, 54, 40, 40, 47, 40)
+      ..cubicTo(56, 40, 52, 68, 61, 68)
+      ..cubicTo(68, 68, 69, 54, 76, 54)
+      ..lineTo(80, 54);
+    canvas.drawPath(wave, stroke);
     canvas.restore();
   }
 

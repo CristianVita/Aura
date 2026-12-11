@@ -213,6 +213,7 @@ class OfflineStore extends OfflineStorage {
             'folder',
             'modifiedSeconds',
             'durationMs',
+            'length',
           ])
             key: row[key],
           'year': metadataYear(row['year']),

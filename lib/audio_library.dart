@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -68,33 +70,103 @@ class AudioLibrary {
       final uri = Uri.parse((arguments as Map)['uri'] as String);
       if (uri.scheme == 'aura') return await servers.artwork(uri) as T?;
     }
+    if (method == 'loadLibrary') {
+      return await loadCatalog(arguments: arguments) as T;
+    }
     final local = await (localInvoke ?? _local)(method, arguments);
-    if (method == 'loadLibrary' ||
-        method == 'scanAudio' ||
+    if (method == 'scanAudio' ||
         method == 'chooseAudioFolder' ||
         method == 'removeAudioFolder') {
       if (local == null && method == 'chooseAudioFolder') return null;
-      final merged = <Object?>[...?local as List?];
-      final seen = <String>{};
-      try {
-        for (final row in await servers.cachedTracks()) {
-          final uri = row['uri'] as String?;
-          if (uri != null && seen.add(uri)) merged.add(row);
-        }
-      } catch (_) {
-        // A damaged server cache must not hide local music.
-      }
-      try {
-        for (final row in await downloads.cachedTracks()) {
-          final uri = row['uri'] as String?;
-          if (uri != null && seen.add(uri)) merged.add(row);
-        }
-      } catch (_) {
-        // A damaged offline cache must not hide the rest of the library.
-      }
-      return merged as T;
+      return await _mergeCatalog(local) as T;
     }
     return local as T?;
+  }
+
+  Future<List<Object?>> loadCatalog({
+    Object? arguments,
+    ValueChanged<String>? report,
+  }) async {
+    report?.call('localCatalogStarted');
+    final local = await _readLocalCatalog(arguments);
+    report?.call('localCatalogRead');
+    return _mergeCatalog(local, report: report);
+  }
+
+  Future<Object?> _readLocalCatalog(Object? arguments) async {
+    if (arguments == null &&
+        localInvoke == null &&
+        !kIsWeb &&
+        defaultTargetPlatform == TargetPlatform.android) {
+      try {
+        final bytes = await _channel.invokeMethod<Uint8List>(
+          'loadLibrarySnapshot',
+        );
+        if (bytes != null) return _decodeLibrarySnapshot(bytes);
+      } on FormatException {
+        // Let the native reader recover the index if the snapshot is damaged.
+      } on PlatformException {
+        // The native reader also handles unreadable indexes.
+      } on MissingPluginException {
+        // Older Android hosts still support the row-based method.
+      }
+    }
+    return (localInvoke ?? _local)('loadLibrary', arguments);
+  }
+
+  List<Map<String, Object?>> _decodeLibrarySnapshot(Uint8List bytes) {
+    final root = jsonDecode(utf8.decode(bytes));
+    if (root is! Map || root['version'] != 3 || root['tracks'] is! List) {
+      throw const FormatException('Invalid Android library snapshot');
+    }
+    const textFields = ['id', 'title', 'artist', 'album', 'uri', 'folder'];
+    const numberFields = ['durationMs', 'modifiedSeconds'];
+    return (root['tracks'] as List)
+        .map((row) {
+          if (row is! Map ||
+              textFields.any((field) => row[field] is! String) ||
+              numberFields.any((field) => row[field] is! int) ||
+              (row['genre'] != null && row['genre'] is! String) ||
+              (row['year'] != null && row['year'] is! int)) {
+            throw const FormatException('Invalid Android library row');
+          }
+          final year = row['year'] as int? ?? 0;
+          return <String, Object?>{
+            for (final field in textFields) field: row[field],
+            for (final field in numberFields) field: row[field],
+            'genre': row['genre'] ?? '',
+            'year': year >= 1 && year <= 9999 ? year : 0,
+          };
+        })
+        .toList(growable: false);
+  }
+
+  Future<List<Object?>> _mergeCatalog(
+    Object? local, {
+    ValueChanged<String>? report,
+  }) async {
+    final merged = <Object?>[...?local as List?];
+    final seen = <String>{};
+    try {
+      for (final row
+          in await (navidromeRepository ?? navidrome).cachedTracks()) {
+        final uri = row['uri'] as String?;
+        if (uri != null && seen.add(uri)) merged.add(row);
+      }
+    } catch (_) {
+      // A damaged server cache must not hide local music.
+    }
+    report?.call('navidromeCatalogRead');
+    try {
+      for (final row in await (offlineStore ?? offline).cachedTracks()) {
+        final uri = row['uri'] as String?;
+        if (uri != null && seen.add(uri)) merged.add(row);
+      }
+    } catch (_) {
+      // A damaged offline cache must not hide the rest of the library.
+    }
+    report?.call('offlineCatalogRead');
+    return merged;
   }
 
   static Future<Object?> _local(String method, Object? arguments) => isWindows

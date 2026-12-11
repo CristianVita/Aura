@@ -15,6 +15,8 @@ import 'package:aura/saved_music.dart';
       saved.favorites.contains(newUri) ||
       saved.ratings.containsKey(newUri) ||
       saved.trackTitles.containsKey(newUri) ||
+      saved.trackArtists.containsKey(newUri) ||
+      saved.trackAlbums.containsKey(newUri) ||
       saved.playlists.any((playlist) => playlist.tracks.contains(newUri)) ||
       saved.albums.any((album) => album.tracks.contains(newUri)) ||
       memory.history.any((entry) => entry.uri == newUri) ||
@@ -30,6 +32,14 @@ import 'package:aura/saved_music.dart';
       },
       trackTitles: {
         for (final entry in saved.trackTitles.entries)
+          map(entry.key): entry.value,
+      },
+      trackArtists: {
+        for (final entry in saved.trackArtists.entries)
+          map(entry.key): entry.value,
+      },
+      trackAlbums: {
+        for (final entry in saved.trackAlbums.entries)
           map(entry.key): entry.value,
       },
       playlists: [

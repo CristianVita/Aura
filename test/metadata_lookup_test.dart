@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:aura/appearance_app.dart';
+import 'package:aura/audio_identification.dart';
 import 'package:aura/audio_track.dart';
 import 'package:aura/metadata_lookup.dart';
 import 'package:aura/metadata_lookup_screen.dart';
@@ -49,7 +50,90 @@ http.Response jsonResponse(Map<String, Object?> data) => http.Response(
   headers: {'content-type': 'application/json'},
 );
 
+class _TestIdentification extends AudioIdentification {
+  _TestIdentification() : super(clientKey: 'synthetic');
+  int calls = 0;
+
+  @override
+  bool supports(AudioTrack track) => true;
+
+  @override
+  Future<List<MetadataCandidate>> identify(AudioTrack track) async {
+    calls++;
+    return const [
+      MetadataCandidate(
+        id: 'synthetic-match',
+        title: 'Identified title',
+        artist: 'Identified artist',
+        firstReleaseDate: '',
+        releases: [MetadataRelease(title: 'Possible album', date: '')],
+        disambiguation: '',
+      ),
+    ];
+  }
+}
+
 void main() {
+  testWidgets('audio match needs consent and saves only confirmed fields', (
+    tester,
+  ) async {
+    final saved = SavedMusicStore(MemorySavedMusicStorage());
+    await saved.load();
+    final identification = _TestIdentification();
+    await tester.pumpWidget(
+      AuraAppearanceApp(
+        store: saved,
+        locale: const Locale('en'),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => MetadataLookupScreen(
+                    track: syntheticTrack,
+                    identification: identification,
+                  ),
+                ),
+              ),
+              child: const Text('Open metadata'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open metadata'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('metadata-identify')));
+    await tester.pumpAndSettle();
+    expect(identification.calls, 0);
+    await tester.tap(
+      find.widgetWithText(FilledButton, 'Identify track').hitTestable(),
+    );
+    await tester.pumpAndSettle();
+    expect(identification.calls, 1);
+    expect(saved.data.displayTrack(syntheticTrack).displayTitle, 'Synthetic');
+    final review = find.widgetWithText(TextButton, 'Is this the track?');
+    if (review.hitTestable().evaluate().isEmpty) {
+      await tester.drag(find.byType(ListView), const Offset(0, -400));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(review.hitTestable());
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(CheckboxListTile, 'Identified artist'),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save in Aura'));
+    await tester.pumpAndSettle();
+    final track = saved.data.displayTrack(syntheticTrack);
+    expect(track.displayTitle, 'Identified title');
+    expect(track.artist, 'Artist');
+    expect(track.album, 'Private album');
+    expect(find.text('Open metadata'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    saved.dispose();
+  });
+
   test(
     'request sends only opted-in fields to MusicBrainz and parses candidates',
     () async {

@@ -64,7 +64,7 @@ Choose **Setări → Interfață → Ecran de redare → Mici / Medii / Mari** t
 
 Choose **Adaugă o sursă → Server Navidrome → Adaugă server Navidrome**. Enter the HTTPS server base URL (including a reverse-proxy subfolder, when applicable), username and password. Refresh or disconnect from the same source screen. Server tracks also appear in the collection and search. Refreshing a nonempty server collection updates its remote metadata. See [offline playback and downloads](docs/offline-downloads.md).
 
-Navidrome uses Subsonic token authentication with a fresh salt per request. Credentials use `flutter_secure_storage`; the library and playback history retain logical track IDs rather than authenticated stream URLs. Only read endpoints are used: ratings, favorites and playlists remain local to Aura. Server covers are displayed inside the app; notification artwork for remote tracks is not implemented. Automated tests use simulated HTTP responses; verification against the user's actual Navidrome server is pending its URL and account.
+Navidrome uses Subsonic token authentication with a fresh salt per request. Credentials use `flutter_secure_storage`; the library and playback history retain logical track IDs rather than authenticated stream URLs. Aura uses read endpoints and saves ratings, favorites and playlists locally. Individual downloads have been verified against a real Navidrome server. Full-album download and offline playback together are tracked in the [development checklist](TODO.md).
 
 For Windows development, install Visual Studio's **Desktop development with C++** workload, including C++ CMake tools, C++ ATL and a Windows SDK. Build with:
 
@@ -87,6 +87,8 @@ Playback settings include persistent speed/volume, sleep timer, crossfade (off b
 Regenerate the code-drawn Aura icon with `./tool/generate_brand_assets.ps1` on Windows.
 
 ## Platform status and remaining work
+
+See the [development checklist](TODO.md) for recent implementations, pending validation and proposed features.
 
 Android is implemented and device-tested. Windows local scanning, persistence and playback are implemented; native playback is checked with WAV audio. File-format support depends on the Windows audio backend and installed codecs. Linux, macOS, web and iOS still need native library and playback integration. iOS is planned last.
 

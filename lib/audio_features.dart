@@ -15,6 +15,10 @@ class AudioFeatures {
     this.mobileBitrate = 0,
     this.replayGainMode = ReplayGainMode.off,
     this.showPlayerVolume = false,
+    this.showPlayerFavorite = true,
+    this.showPlayerTrackInfo = true,
+    this.showPlayerLyrics = true,
+    this.showPlayerRating = true,
     this.showMiniPrevious = false,
     this.showMiniFavorite = true,
     this.showMiniNext = true,
@@ -26,6 +30,10 @@ class AudioFeatures {
   final int wifiBitrate, mobileBitrate;
   final ReplayGainMode replayGainMode;
   final bool showPlayerVolume;
+  final bool showPlayerFavorite;
+  final bool showPlayerTrackInfo;
+  final bool showPlayerLyrics;
+  final bool showPlayerRating;
   final bool showMiniPrevious, showMiniFavorite, showMiniNext;
   final bool miniSwipeToSkip;
   final bool showMiniProgress, restoreQueueOnLaunch;
@@ -50,6 +58,10 @@ class AudioFeatures {
     int? mobileBitrate,
     ReplayGainMode? replayGainMode,
     bool? showPlayerVolume,
+    bool? showPlayerFavorite,
+    bool? showPlayerTrackInfo,
+    bool? showPlayerLyrics,
+    bool? showPlayerRating,
     bool? showMiniPrevious,
     bool? showMiniFavorite,
     bool? showMiniNext,
@@ -70,6 +82,10 @@ class AudioFeatures {
     mobileBitrate: mobileBitrate ?? this.mobileBitrate,
     replayGainMode: replayGainMode ?? this.replayGainMode,
     showPlayerVolume: showPlayerVolume ?? this.showPlayerVolume,
+    showPlayerFavorite: showPlayerFavorite ?? this.showPlayerFavorite,
+    showPlayerTrackInfo: showPlayerTrackInfo ?? this.showPlayerTrackInfo,
+    showPlayerLyrics: showPlayerLyrics ?? this.showPlayerLyrics,
+    showPlayerRating: showPlayerRating ?? this.showPlayerRating,
     showMiniPrevious: showMiniPrevious ?? this.showMiniPrevious,
     showMiniFavorite: showMiniFavorite ?? this.showMiniFavorite,
     showMiniNext: showMiniNext ?? this.showMiniNext,
@@ -91,6 +107,10 @@ class AudioFeatures {
     'mobileBitrate': mobileBitrate,
     'replayGainMode': replayGainMode.name,
     'showPlayerVolume': showPlayerVolume,
+    'showPlayerFavorite': showPlayerFavorite,
+    'showPlayerTrackInfo': showPlayerTrackInfo,
+    'showPlayerLyrics': showPlayerLyrics,
+    'showPlayerRating': showPlayerRating,
     'showMiniPrevious': showMiniPrevious,
     'showMiniFavorite': showMiniFavorite,
     'showMiniNext': showMiniNext,
@@ -137,6 +157,10 @@ class AudioFeatures {
       mobileBitrate: mobile,
       replayGainMode: ReplayGainMode.values.byName(replayGain as String),
       showPlayerVolume: value['showPlayerVolume'] as bool? ?? false,
+      showPlayerFavorite: value['showPlayerFavorite'] as bool? ?? true,
+      showPlayerTrackInfo: value['showPlayerTrackInfo'] as bool? ?? true,
+      showPlayerLyrics: value['showPlayerLyrics'] as bool? ?? true,
+      showPlayerRating: value['showPlayerRating'] as bool? ?? true,
       showMiniPrevious: value['showMiniPrevious'] as bool? ?? false,
       showMiniFavorite: value['showMiniFavorite'] as bool? ?? true,
       showMiniNext: value['showMiniNext'] as bool? ?? true,

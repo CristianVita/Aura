@@ -109,17 +109,6 @@ class _OfflineMediaSettingsState extends State<OfflineMediaSettings> {
     }
   }
 
-  String formatBytes(int bytes, Locale locale) {
-    const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
-    var value = bytes.toDouble();
-    var unit = 0;
-    while (value >= 1024 && unit < units.length - 1) {
-      value /= 1024;
-      unit++;
-    }
-    return '${NumberFormat.decimalPatternDigits(locale: locale.toString(), decimalDigits: unit == 0 ? 0 : 2).format(value)} ${units[unit]}';
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = context.appStrings;
@@ -222,12 +211,7 @@ class _OfflineMediaSettingsState extends State<OfflineMediaSettings> {
                     ),
                     ListTile(
                       title: Text(s.offlineMediaSize),
-                      trailing: Text(
-                        formatBytes(
-                          data.bytes,
-                          Localizations.localeOf(context),
-                        ),
-                      ),
+                      trailing: Text(context.fileSize(data.bytes)),
                     ),
                   ],
                 ),

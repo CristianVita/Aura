@@ -71,7 +71,11 @@ void main() {
         durationMs: 0,
         uri: 'content://media/external/audio/media/1',
       );
-      final renamed = track.withDisplayTitle('Chosen name');
+      final renamed = track.withDisplayMetadata(
+        title: 'Chosen name',
+        artist: 'Chosen artist',
+        album: 'Chosen album',
+      );
       final source = AudioSource.uri(
         Uri.parse(track.uri),
         tag: renamed.toMediaItem(),
@@ -80,6 +84,10 @@ void main() {
       expect(restored.title, 'Original');
       expect(restored.displayTitle, 'Chosen name');
       expect(restored.toMediaItem().title, 'Chosen name');
+      expect(restored.artist, 'Chosen artist');
+      expect(restored.album, 'Chosen album');
+      expect(restored.originalArtist, isEmpty);
+      expect(restored.originalAlbum, isEmpty);
     },
   );
 

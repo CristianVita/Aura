@@ -106,6 +106,9 @@ typedef _TrackSelection = Future<void> Function(
 
 late final AuraAudioRuntime _audioRuntime;
 
+@visibleForTesting
+ValueChanged<String>? reportStartupStage;
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final carRuntime = Completer<AuraAudioRuntime?>();
@@ -175,6 +178,7 @@ Future<void> main() async {
     );
     return;
   }
+  reportStartupStage?.call('backupRecoveryReady');
   final store = SavedMusicStore(DeviceSavedMusicStorage());
   await store.load();
   if (!kIsWeb &&
@@ -195,9 +199,16 @@ Future<void> main() async {
       WidgetsBinding.instance.platformDispatcher.locales,
     ),
   );
+  reportStartupStage?.call('settingsReady');
   _audioRuntime = AuraAudioRuntime(store);
+  reportStartupStage?.call('audioRuntimeReady');
   try {
-    await _audioRuntime.initializeService();
+    await _audioRuntime.initializeService(
+      onMediaServiceReady: reportStartupStage == null
+          ? null
+          : () => reportStartupStage?.call('mediaServiceReady'),
+    );
+    reportStartupStage?.call('audioReady');
     carRuntime.complete(_audioRuntime);
   } catch (_) {
     carRuntime.complete(null);
@@ -431,6 +442,8 @@ class _PlayerShellState extends State<PlayerShell> {
   );
 
   Future<void> _loadLibrary({bool restorePlayback = true}) async {
+    final report = restorePlayback ? reportStartupStage : null;
+    report?.call('libraryLoadStarted');
     try {
       if (!kIsWeb &&
           defaultTargetPlatform == TargetPlatform.android &&
@@ -444,26 +457,27 @@ class _PlayerShellState extends State<PlayerShell> {
           if (mounted) _showMessage(context.appStrings.renameFileDisplayError);
         }
       }
-      final rows = await _audioLibraryChannel.invokeListMethod<Object?>(
-        'loadLibrary',
-      );
+      final rows = await _audioLibraryChannel.loadCatalog(report: report);
       final selected = await _audioLibraryChannel.invokeListMethod<String>(
         'loadSourceFolders',
       );
+      report?.call('catalogRead');
       if (!mounted) return;
       setState(() {
         _selectedFolders = selected?.toSet();
-        _allTracks = (rows ?? const <Object?>[])
+        _allTracks = rows
             .whereType<Map<Object?, Object?>>()
             .map(AudioTrack.fromMap)
             .toList(growable: false);
       });
+      report?.call('catalogMapped');
       if (restorePlayback) {
         await _memoryController.initialize(
           _allTracks,
           restoreQueue:
               _audioRuntime.store.data.audioFeatures.restoreQueueOnLaunch,
         );
+        report?.call('playbackMemoryReady');
       }
     } on MissingPluginException {
       // Other platforms will provide their own library storage adapter.
@@ -2166,7 +2180,7 @@ Future<void> _showTrackDetails(BuildContext context, AudioTrack track) {
             TextButton.icon(
               key: const ValueKey('online-metadata-action'),
               icon: const Icon(Icons.travel_explore_rounded),
-              label: Text(context.appStrings.metadataOnlineTitle),
+              label: Text(context.appStrings.metadataFindInformation),
               onPressed: () {
                 final navigator = Navigator.of(context);
                 navigator.pop();
@@ -2451,6 +2465,7 @@ class _NowPlayingSheet extends StatelessWidget {
                   child: Text(context.appStrings.uiTheQueueIsEmpty),
                 );
               }
+              final features = SavedMusicScope.of(context).data.audioFeatures;
               final panel = Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
@@ -2470,15 +2485,17 @@ class _NowPlayingSheet extends StatelessWidget {
                           ),
                         ),
                       ),
-                      SavedTrackActions(track: track, showPlaylist: false),
-                      IconButton(
-                        tooltip: context.appStrings.uiTrackInformation,
-                        onPressed: () => _showTrackDetails(context, track),
-                        icon: Icon(
-                          Icons.info_outline_rounded,
-                          color: context.auraMuted,
+                      if (features.showPlayerFavorite)
+                        SavedTrackActions(track: track, showPlaylist: false),
+                      if (features.showPlayerTrackInfo)
+                        IconButton(
+                          tooltip: context.appStrings.uiTrackInformation,
+                          onPressed: () => _showTrackDetails(context, track),
+                          icon: Icon(
+                            Icons.info_outline_rounded,
+                            color: context.auraMuted,
+                          ),
                         ),
-                      ),
                     ],
                   ),
                   const SizedBox(height: 7),
@@ -2497,18 +2514,19 @@ class _NowPlayingSheet extends StatelessWidget {
                       style: TextStyle(color: context.auraMuted, fontSize: 13),
                     ),
                   ],
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: TextButton.icon(
-                      icon: const Icon(Icons.lyrics_outlined),
-                      label: Text(context.appStrings.lyricsTitle),
-                      onPressed: () => Navigator.of(context).push<void>(
-                        MaterialPageRoute(
-                          builder: (_) => LyricsScreen(player: player),
+                  if (features.showPlayerLyrics)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        icon: const Icon(Icons.lyrics_outlined),
+                        label: Text(context.appStrings.lyricsTitle),
+                        onPressed: () => Navigator.of(context).push<void>(
+                          MaterialPageRoute(
+                            builder: (_) => LyricsScreen(player: player),
+                          ),
                         ),
                       ),
                     ),
-                  ),
                   StreamBuilder<Duration>(
                     stream: player.positionStream,
                     builder: (context, positionSnapshot) {
@@ -2571,8 +2589,10 @@ class _NowPlayingSheet extends StatelessWidget {
                       );
                     },
                   ),
-                  const SizedBox(height: 12),
-                  TrackRating(key: ValueKey(track.uri), uri: track.uri),
+                  if (features.showPlayerRating) ...[
+                    const SizedBox(height: 12),
+                    TrackRating(key: ValueKey(track.uri), uri: track.uri),
+                  ],
                   const SizedBox(height: 14),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -2621,10 +2641,7 @@ class _NowPlayingSheet extends StatelessWidget {
                   ),
                   const SizedBox(height: 18),
                   PlaybackOptions(player: player),
-                  if (SavedMusicScope.of(context)
-                      .data
-                      .audioFeatures
-                      .showPlayerVolume)
+                  if (features.showPlayerVolume)
                     _PlayerVolumeControl(controls: controls),
                   _PlaybackQuickSettings(controls: controls),
                 ],

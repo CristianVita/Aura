@@ -14,8 +14,8 @@ class AudioTrack {
   const AudioTrack({
     required this.id,
     required this.title,
-    required this.artist,
-    required this.album,
+    required String artist,
+    required String album,
     required this.durationMs,
     required this.uri,
     this.folder = '',
@@ -25,13 +25,16 @@ class AudioTrack {
     this.year = 0,
     this.replayGain,
     this.displayTitleOverride,
+    this.artistOverride,
+    this.albumOverride,
     this.artworkAlbumOverride,
-  });
+  }) : originalArtist = artist,
+       originalAlbum = album;
 
   final String id;
   final String title;
-  final String artist;
-  final String album;
+  final String originalArtist;
+  final String originalAlbum;
   final int durationMs;
   final String uri;
   final String folder;
@@ -41,7 +44,11 @@ class AudioTrack {
   final int year;
   final ReplayGain? replayGain;
   final String? displayTitleOverride;
+  final String? artistOverride;
+  final String? albumOverride;
   final String? artworkAlbumOverride;
+  String get artist => artistOverride ?? originalArtist;
+  String get album => albumOverride ?? originalAlbum;
   String get artworkAlbum => artworkAlbumOverride ?? album;
   String get displayTitle => displayTitleOverride?.trim().isNotEmpty == true
       ? displayTitleOverride!
@@ -49,27 +56,40 @@ class AudioTrack {
       ? AppText.current.uiUntitledTrack
       : title;
 
-  AudioTrack withDisplayTitle(String? value) => AudioTrack(
-    id: id,
-    title: title,
-    artist: artist,
-    album: album,
-    durationMs: durationMs,
-    uri: uri,
-    folder: folder,
-    modifiedSeconds: modifiedSeconds,
-    coverId: coverId,
-    genre: genre,
-    year: year,
-    replayGain: replayGain,
-    displayTitleOverride: value,
-    artworkAlbumOverride: artworkAlbumOverride,
+  AudioTrack withDisplayTitle(String? value) => withDisplayMetadata(
+    title: value,
+    artist: artistOverride,
+    album: albumOverride,
   );
-  AudioTrack withArtworkAlbum(String? value) => AudioTrack(
-    id: id,
+
+  AudioTrack withDisplayMetadata({
+    String? title,
+    String? artist,
+    String? album,
+  }) => _withOverrides(
     title: title,
     artist: artist,
     album: album,
+    artworkAlbum: artworkAlbumOverride,
+  );
+
+  AudioTrack withArtworkAlbum(String? value) => _withOverrides(
+    title: displayTitleOverride,
+    artist: artistOverride,
+    album: albumOverride,
+    artworkAlbum: value,
+  );
+
+  AudioTrack _withOverrides({
+    String? title,
+    String? artist,
+    String? album,
+    String? artworkAlbum,
+  }) => AudioTrack(
+    id: id,
+    title: this.title,
+    artist: originalArtist,
+    album: originalAlbum,
     durationMs: durationMs,
     uri: uri,
     folder: folder,
@@ -78,8 +98,10 @@ class AudioTrack {
     genre: genre,
     year: year,
     replayGain: replayGain,
-    displayTitleOverride: displayTitleOverride,
-    artworkAlbumOverride: value,
+    displayTitleOverride: title,
+    artistOverride: artist,
+    albumOverride: album,
+    artworkAlbumOverride: artworkAlbum,
   );
   String get displayArtist =>
       artist.trim().isEmpty ? AppText.current.uiUnknownArtist : artist;
@@ -109,8 +131,11 @@ class AudioTrack {
       'trackId': id,
       'originalTitle': title,
       'displayTitleOverride': displayTitleOverride,
+      'artistOverride': ?artistOverride,
+      'albumOverride': ?albumOverride,
       'artworkAlbumOverride': artworkAlbumOverride,
-      'originalArtist': artist,
+      'originalArtist': originalArtist,
+      'originalAlbum': originalAlbum,
       'folder': folder,
       'modifiedSeconds': modifiedSeconds,
       'coverId': coverId,
@@ -147,7 +172,7 @@ AudioTrack? audioTrackOf(IndexedAudioSource? source) {
         Uri.parse(item.id).pathSegments.last,
     title: item.extras?['originalTitle'] as String? ?? item.title,
     artist: item.extras?['originalArtist'] as String? ?? item.artist ?? '',
-    album: item.album ?? '',
+    album: item.extras?['originalAlbum'] as String? ?? item.album ?? '',
     durationMs: item.duration?.inMilliseconds ?? 0,
     uri: item.id,
     folder: item.extras?['folder']?.toString() ?? '',
@@ -157,6 +182,8 @@ AudioTrack? audioTrackOf(IndexedAudioSource? source) {
     year: metadataYear(item.extras?['year']),
     replayGain: ReplayGain.parse(item.extras?['replayGain']),
     displayTitleOverride: item.extras?['displayTitleOverride'] as String?,
+    artistOverride: item.extras?['artistOverride'] as String?,
+    albumOverride: item.extras?['albumOverride'] as String?,
     artworkAlbumOverride: item.extras?['artworkAlbumOverride'] as String?,
   );
 }

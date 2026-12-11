@@ -323,7 +323,7 @@ class AuraAudioRuntime {
     await refreshOutputGain();
   }
 
-  Future<void> initializeService() async {
+  Future<void> initializeService({VoidCallback? onMediaServiceReady}) async {
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
       if (features.pauseWhenDucked && _windowsFocus == null) {
         final policy = _communicationPause = CommunicationPause(
@@ -362,6 +362,7 @@ class AuraAudioRuntime {
           androidStopForegroundOnPause: true,
         ),
       );
+      onMediaServiceReady?.call();
       final session = await AudioSession.instance;
       await session.configure(
         musicSessionConfiguration(

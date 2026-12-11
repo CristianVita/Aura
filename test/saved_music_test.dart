@@ -1,3 +1,4 @@
+import 'package:aura/audio_track.dart';
 import 'package:aura/saved_music.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -12,6 +13,38 @@ void main() {
     await store.load();
   });
   tearDown(() => store.dispose());
+
+  test('selected track metadata fields survive reload independently', () async {
+    const track = AudioTrack(
+      id: '1',
+      title: 'Source title',
+      artist: 'Source artist',
+      album: '',
+      durationMs: 2000,
+      uri: 'content://media/external/audio/media/1',
+    );
+    await store.setTrackMetadata(track.uri, title: ' Confirmed title ');
+    await store.setTrackMetadata(track.uri, artist: 'Confirmed artist');
+    final restored = SavedMusicStore(storage);
+    await restored.load();
+    addTearDown(restored.dispose);
+    final updated = restored.data.displayTrack(track);
+    expect(updated.displayTitle, 'Confirmed title');
+    expect(updated.title, 'Source title');
+    expect(updated.artist, 'Confirmed artist');
+    expect(updated.originalArtist, 'Source artist');
+    expect(updated.album, isEmpty);
+    expect(restored.data.trackAlbums, isEmpty);
+    await expectLater(
+      restored.setTrackMetadata(track.uri, artist: ' '),
+      throwsArgumentError,
+    );
+    await expectLater(
+      restored.setTrackMetadata('https://example.test/track', artist: 'A'),
+      throwsArgumentError,
+    );
+    expect(restored.data.displayTrack(track).artist, 'Confirmed artist');
+  });
 
   test(
     'favorites and ordered playlists survive reload with unavailable tracks',

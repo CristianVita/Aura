@@ -1,0 +1,10 @@
+Aura uses Chromaprint 1.6.2 as a separate shared library for local audio
+identification. The corresponding unmodified source is available from
+https://github.com/acoustid/chromaprint/releases/download/v1.6.2/chromaprint-1.6.2.tar.gz
+
+Source archive SHA-256:
+d54ada62c16b2db396d3251ec54fc7a58909c163131a1cfcf7fa6407dbc14360
+
+The Android build configuration in android/app/src/main/cpp/CMakeLists.txt
+builds the library with its bundled KissFFT and audio resampler. The
+accompanying notices include the Chromaprint, LGPL 2.1, and KissFFT licenses.

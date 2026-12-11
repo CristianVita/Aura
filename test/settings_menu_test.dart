@@ -87,6 +87,27 @@ void main() {
       await tester.pumpAndSettle();
       expect(saved.data.audioFeatures.showPlayerVolume, isTrue);
       expect(tester.widget<SwitchListTile>(volumeToggle).value, isTrue);
+      final settingsScroll = find.byType(Scrollable).last;
+      await tester.drag(settingsScroll, const Offset(0, 600));
+      await tester.pumpAndSettle();
+      for (final label in [
+        'Favorite',
+        'Informații piesă',
+        'Versuri',
+        'Rating prin glisare',
+      ]) {
+        final toggle = find.widgetWithText(SwitchListTile, label);
+        await tester.scrollUntilVisible(
+          toggle,
+          120,
+          scrollable: settingsScroll,
+        );
+        await tester.pumpAndSettle();
+        expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+        await tester.tap(toggle);
+        await tester.pumpAndSettle();
+        expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+      }
       await tester.pageBack();
       await tester.pumpAndSettle();
       final miniPlayer = find.text('Mini-player');
@@ -116,6 +137,10 @@ void main() {
       expect(restored.showMiniNext, isFalse);
       expect(restored.miniSwipeToSkip, isTrue);
       expect(restored.showPlayerVolume, isTrue);
+      expect(restored.showPlayerFavorite, isFalse);
+      expect(restored.showPlayerTrackInfo, isFalse);
+      expect(restored.showPlayerLyrics, isFalse);
+      expect(restored.showPlayerRating, isFalse);
       await tester.pageBack();
       await tester.pumpAndSettle();
       final advancedInterface = find.text('Setări avansate de interfață');

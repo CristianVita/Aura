@@ -29,14 +29,16 @@ class AuraBackup {
   final Map<String, Uint8List>? covers;
   static String identity(AudioTrack track) => jsonEncode([
     track.title.trim().toLowerCase(),
-    track.artist.trim().toLowerCase(),
-    track.album.trim().toLowerCase(),
+    track.originalArtist.trim().toLowerCase(),
+    track.originalAlbum.trim().toLowerCase(),
     track.durationMs ~/ 1000,
   ]);
   Set<String> get references => {
     ...saved.favorites,
     ...saved.ratings.keys,
     ...saved.trackTitles.keys,
+    ...saved.trackArtists.keys,
+    ...saved.trackAlbums.keys,
     for (final playlist in saved.playlists) ...playlist.tracks,
     for (final album in saved.albums) ...album.tracks,
     for (final entry in memory.history) entry.uri,
@@ -279,6 +281,13 @@ class BackupPlan {
         _uri(entry.key): entry.value,
       if (!replace) ...current.ratings,
     };
+    Map<String, String> trackField(
+      Map<String, String> imported,
+      Map<String, String> existing,
+    ) => {
+      for (final entry in imported.entries) _uri(entry.key): entry.value,
+      if (!replace) ...existing,
+    };
     return (settings ? source.saved : current).copy(
       nativeLanguage: current.nativeLanguage,
       favorites: {
@@ -288,11 +297,9 @@ class BackupPlan {
       playlists: playlists.values,
       albums: albums.values,
       ratings: ratings,
-      trackTitles: {
-        for (final entry in source.saved.trackTitles.entries)
-          _uri(entry.key): entry.value,
-        if (!replace) ...current.trackTitles,
-      },
+      trackTitles: trackField(source.saved.trackTitles, current.trackTitles),
+      trackArtists: trackField(source.saved.trackArtists, current.trackArtists),
+      trackAlbums: trackField(source.saved.trackAlbums, current.trackAlbums),
     );
   }
 

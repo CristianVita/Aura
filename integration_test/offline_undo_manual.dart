@@ -42,6 +42,7 @@ class TestStore extends OfflineStorage {
             'artist': song.artist,
             'album': song.album,
             'durationMs': song.durationMs,
+            'length': 4096,
           },
         ]
       : [];

@@ -24,6 +24,46 @@ String formatRating(num rating) => rating == rating.roundToDouble()
 bool _validRating(num value) =>
     value.isFinite && value >= 0 && value <= 5 && (value * 2) % 1 == 0;
 
+const _trackMetadataLimit = 50000;
+
+bool _validMetadataUri(String value, {bool allowUnavailable = false}) {
+  if (value.isEmpty || value.length > 8192) return false;
+  final uri = Uri.tryParse(value);
+  if (uri == null ||
+      uri.userInfo.isNotEmpty ||
+      uri.hasQuery ||
+      uri.hasFragment) {
+    return false;
+  }
+  return switch (uri.scheme) {
+    'file' => uri.path.isNotEmpty && uri.hasAbsolutePath,
+    'content' => uri.host == 'media' && uri.pathSegments.isNotEmpty,
+    'aura' => uri.host == 'navidrome' && uri.pathSegments.length == 2,
+    'aura-backup' =>
+      allowUnavailable &&
+          uri.host == 'unavailable' &&
+          uri.pathSegments.length == 1,
+    _ => false,
+  };
+}
+
+bool _validMetadataText(Object? value) =>
+    value is String && value.length <= 255 && value.trim().isNotEmpty;
+
+Map<String, String> _decodeMetadataField(Object? raw) {
+  if (raw == null) return const {};
+  if (raw is! Map<String, dynamic> || raw.length > _trackMetadataLimit) {
+    throw const FormatException('Invalid track metadata');
+  }
+  return raw.map((uri, value) {
+    if (!_validMetadataUri(uri, allowUnavailable: true) ||
+        !_validMetadataText(value)) {
+      throw const FormatException('Invalid track metadata');
+    }
+    return MapEntry(uri, (value as String).trim());
+  });
+}
+
 class MusicPlaylist {
   MusicPlaylist({
     required this.id,
@@ -61,6 +101,8 @@ class SavedMusicData {
     Iterable<MusicAlbum> albums = const [],
     Map<String, num> ratings = const {},
     Map<String, String> trackTitles = const {},
+    Map<String, String> trackArtists = const {},
+    Map<String, String> trackAlbums = const {},
     this.minimumRating = 0,
     this.ratingOrder = RatingOrder.original,
     this.starSize = RatingStarSize.medium,
@@ -75,6 +117,8 @@ class SavedMusicData {
   }) : libraryPages = libraryPages ?? LibraryPagePreferences(),
        navigation = navigation ?? NavigationPreferences(),
        trackTitles = Map.unmodifiable(trackTitles),
+       trackArtists = Map.unmodifiable(trackArtists),
+       trackAlbums = Map.unmodifiable(trackAlbums),
        favorites = Set.unmodifiable(favorites),
        playlists = List.unmodifiable(playlists),
        albums = List.unmodifiable(albums),
@@ -86,6 +130,8 @@ class SavedMusicData {
   final List<MusicAlbum> albums;
   final Map<String, double> ratings;
   final Map<String, String> trackTitles;
+  final Map<String, String> trackArtists;
+  final Map<String, String> trackAlbums;
   final double minimumRating;
   final RatingOrder ratingOrder;
   final RatingStarSize starSize;
@@ -99,8 +145,11 @@ class SavedMusicData {
   final NavigationPreferences navigation;
   final LibraryPagePreferences libraryPages;
   double ratingOf(String uri) => ratings[uri] ?? 0;
-  AudioTrack displayTrack(AudioTrack track) =>
-      track.withDisplayTitle(trackTitles[track.uri]);
+  AudioTrack displayTrack(AudioTrack track) => track.withDisplayMetadata(
+    title: trackTitles[track.uri],
+    artist: trackArtists[track.uri],
+    album: trackAlbums[track.uri],
+  );
 
   SavedMusicData copy({
     Iterable<String>? favorites,
@@ -108,6 +157,8 @@ class SavedMusicData {
     Iterable<MusicAlbum>? albums,
     Map<String, num>? ratings,
     Map<String, String>? trackTitles,
+    Map<String, String>? trackArtists,
+    Map<String, String>? trackAlbums,
     double? minimumRating,
     RatingOrder? ratingOrder,
     RatingStarSize? starSize,
@@ -125,6 +176,8 @@ class SavedMusicData {
     albums: albums ?? this.albums,
     ratings: ratings ?? this.ratings,
     trackTitles: trackTitles ?? this.trackTitles,
+    trackArtists: trackArtists ?? this.trackArtists,
+    trackAlbums: trackAlbums ?? this.trackAlbums,
     minimumRating: minimumRating ?? this.minimumRating,
     ratingOrder: ratingOrder ?? this.ratingOrder,
     starSize: starSize ?? this.starSize,
@@ -166,6 +219,8 @@ class SavedMusicData {
     'albums': albums.map((p) => p.toJson()).toList(),
     'ratings': ratings,
     'trackTitles': trackTitles,
+    if (trackArtists.isNotEmpty) 'trackArtists': trackArtists,
+    if (trackAlbums.isNotEmpty) 'trackAlbums': trackAlbums,
     'minimumRating': minimumRating,
     'ratingOrder': ratingOrder.name,
     'starSize': starSize.name,
@@ -283,6 +338,8 @@ class SavedMusicData {
       albums: albums,
       ratings: ratings,
       trackTitles: trackTitles,
+      trackArtists: _decodeMetadataField(root['trackArtists']),
+      trackAlbums: _decodeMetadataField(root['trackAlbums']),
       minimumRating: minimum.toDouble(),
       ratingOrder: RatingOrder.values.byName(
         root['ratingOrder'] as String? ?? 'original',
@@ -375,6 +432,34 @@ class SavedMusicStore extends ChangeNotifier {
     return data.copy(trackTitles: {...data.trackTitles, uri: title.trim()});
   });
 
+  Future<void> setTrackMetadata(
+    String uri, {
+    String? title,
+    String? artist,
+    String? album,
+  }) => _update((data) {
+    final chosen = [title, artist, album].nonNulls;
+    if (!_validMetadataUri(uri) ||
+        chosen.isEmpty ||
+        !chosen.every(_validMetadataText)) {
+      throw ArgumentError('Invalid track metadata');
+    }
+    Map<String, String>? field(Map<String, String> previous, String? value) {
+      if (value == null) return null;
+      if (previous.length >= _trackMetadataLimit &&
+          !previous.containsKey(uri)) {
+        throw StateError('Too many track metadata entries');
+      }
+      return {...previous, uri: value.trim()};
+    }
+
+    return data.copy(
+      trackTitles: field(data.trackTitles, title),
+      trackArtists: field(data.trackArtists, artist),
+      trackAlbums: field(data.trackAlbums, album),
+    );
+  });
+
   Future<void> toggleFavorite(String uri) => _update((data) {
     final favorites = {...data.favorites};
     if (!favorites.remove(uri)) favorites.add(uri);
@@ -429,6 +514,11 @@ class SavedMusicStore extends ChangeNotifier {
     ),
   );
 
+  Future<void> setOfflineSort(OfflineSort sort) => _update(
+    (data) =>
+        data.copy(libraryPages: data.libraryPages.copy(offlineSort: sort)),
+  );
+
   Future<void> setNavigation(NavigationPreferences preferences) =>
       _update((data) {
         final validated = NavigationPreferences.fromJson(preferences.toJson());
@@ -460,6 +550,24 @@ class SavedMusicStore extends ChangeNotifier {
         showMiniPrevious: previous,
         showMiniFavorite: favorite,
         showMiniNext: next,
+      ),
+    ),
+  );
+
+  Future<void> setExpandedPlayerDisplay({
+    bool? volume,
+    bool? favorite,
+    bool? trackInfo,
+    bool? lyrics,
+    bool? rating,
+  }) => _update(
+    (data) => data.copy(
+      audioFeatures: data.audioFeatures.copy(
+        showPlayerVolume: volume,
+        showPlayerFavorite: favorite,
+        showPlayerTrackInfo: trackInfo,
+        showPlayerLyrics: lyrics,
+        showPlayerRating: rating,
       ),
     ),
   );
@@ -593,6 +701,7 @@ class SavedMusicScope extends InheritedNotifier<SavedMusicStore> {
     required SavedMusicStore store,
     required super.child,
   }) : super(notifier: store);
-  static SavedMusicStore of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<SavedMusicScope>()!.notifier!;
+  static SavedMusicStore of(BuildContext context) => maybeOf(context)!;
+  static SavedMusicStore? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<SavedMusicScope>()?.notifier;
 }

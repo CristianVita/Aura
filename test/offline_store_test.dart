@@ -103,6 +103,7 @@ void main() {
       expect(await File.fromUri(path!).readAsBytes(), [1, 2, 3, 4]);
       expect((await restarted.cachedTracks()).single['uri'], track.uri);
       expect((await restarted.cachedTracks()).single['year'], 1998);
+      expect((await restarted.cachedTracks()).single['length'], 4);
       expect(
         AudioTrack.fromMap((await restarted.cachedTracks()).single)
             .replayGain

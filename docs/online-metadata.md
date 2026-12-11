@@ -1,9 +1,18 @@
 # Online song information
 
-From a track's details, choose the MusicBrainz lookup action. Review or edit the title and optional artist, then press Search. Until that action, the screen makes no lookup request. Auto-generated filenames such as AUD- names usually need a descriptive title to find useful results.
+From a track's details, choose **Find track information**. If you know the title, review or edit the title and optional artist, then press Search. For a local file, use **Identify track** to look it up by sound. Aura explains what it shares before starting audio identification.
 
-The request sends the entered title and optional artist to MusicBrainz over HTTPS. As with any internet request, the provider receives the IP address. It does not send audio, file paths, Navidrome addresses or credentials. Search results are informational and are not automatically applied, cached or saved; this feature does not write to audio files or any Navidrome server. Each candidate can refer to multiple releases and is not proof of a match.
+The text search sends the entered title and optional artist to MusicBrainz over HTTPS. Audio identification sends the fingerprint and duration to AcoustID. Audio files, paths and Navidrome credentials stay on the device. Both paths show possible matches. Review a match, select the fields to keep, and press **Save in Aura**. Album selection is optional because the same recording can appear on multiple releases. Saved values are local to Aura and included in its JSON backup.
 
-The first version displays up to ten candidates and up to six releases per candidate, when available. It shows a message for no results, connection errors and rate limiting. Requests are serialized, spaced at least 1.1 seconds apart, and never automatically retried. Audio fingerprint identification and application of results are not implemented.
+MusicBrainz text searches are serialized and spaced at least 1.1 seconds apart. A failed or empty sound lookup leaves the manual text search available.
+
+## Build configuration
+
+- Register Aura as an application with [AcoustID](https://acoustid.org/new-application) and pass its application key at build time with `--dart-define=AURA_ACOUSTID_CLIENT_KEY=...`. An unconfigured build still offers text search. AcoustID requires personal keys for lookups starting 1 January 2027. Aura can accept an account key when the service requests one and stores it in the device's secure storage.
+- Android decodes local media with Android's codecs and builds its fingerprint with the pinned Chromaprint source in CMake. Windows requires a trusted local `fpcalc.exe` and an absolute build-time path passed with `--dart-define=AURA_FPCALC_PATH=...`.
+
+## Additional providers
+
+Keep the confirmed Aura values independent of the provider. A future lookup can try another authorized provider when the first one has no useful match. Identify the recording before enriching individual fields. Use an exact identity where available, expose conflicting values for review, and confirm the release separately when the recording appears on multiple albums. If a provider needs audio instead of a fingerprint, explain that transfer and get separate confirmation before sending it.
 
 MusicBrainz service documentation: [search](https://musicbrainz.org/doc/MusicBrainz_API/Search), [rate limits](https://musicbrainz.org/doc/MusicBrainz_API/Rate_Limiting). Its public service has separate terms for commercial use.

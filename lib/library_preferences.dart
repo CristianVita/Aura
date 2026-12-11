@@ -26,6 +26,8 @@ enum PlaylistSort { original, name, nameDescending, trackCount }
 
 enum TrackSort { original, title, year, artist, album, genre, duration }
 
+enum OfflineSort { title, artist, album, size }
+
 class GroupPagePreferences {
   const GroupPagePreferences({
     this.layout = GroupLayout.list,
@@ -83,6 +85,7 @@ class LibraryPagePreferences {
     this.playlistSort = PlaylistSort.original,
     this.playlistShowCount = true,
     this.trackSort = TrackSort.original,
+    this.offlineSort = OfflineSort.title,
   }) : order = List.unmodifiable(order),
        hidden = Set.unmodifiable(hidden),
        searchFields = Set.unmodifiable(searchFields) {
@@ -108,6 +111,7 @@ class LibraryPagePreferences {
   final PlaylistSort playlistSort;
   final bool playlistShowCount;
   final TrackSort trackSort;
+  final OfflineSort offlineSort;
   List<LibrarySection> get visible => order
       .where((section) => !hidden.contains(section))
       .toList(growable: false);
@@ -125,6 +129,7 @@ class LibraryPagePreferences {
     PlaylistSort? playlistSort,
     bool? playlistShowCount,
     TrackSort? trackSort,
+    OfflineSort? offlineSort,
   }) => LibraryPagePreferences(
     order: order ?? this.order,
     hidden: hidden ?? this.hidden,
@@ -139,6 +144,7 @@ class LibraryPagePreferences {
     playlistSort: playlistSort ?? this.playlistSort,
     playlistShowCount: playlistShowCount ?? this.playlistShowCount,
     trackSort: trackSort ?? this.trackSort,
+    offlineSort: offlineSort ?? this.offlineSort,
   );
   LibraryPagePreferences move(int oldIndex, int newIndex) {
     if (oldIndex < 0 ||
@@ -166,6 +172,7 @@ class LibraryPagePreferences {
     'playlistSort': playlistSort.name,
     'playlistShowCount': playlistShowCount,
     'trackSort': trackSort.name,
+    'offlineSort': offlineSort.name,
   };
   factory LibraryPagePreferences.fromJson(Map<String, dynamic> json) {
     try {
@@ -199,6 +206,9 @@ class LibraryPagePreferences {
         playlistShowCount: json['playlistShowCount'] as bool? ?? true,
         trackSort: TrackSort.values.byName(
           json['trackSort'] as String? ?? 'original',
+        ),
+        offlineSort: OfflineSort.values.byName(
+          json['offlineSort'] as String? ?? 'title',
         ),
         albums: GroupPagePreferences.fromJson(
           json['albums'] as Map<String, dynamic>? ?? {},

@@ -24,6 +24,7 @@ internal class DeviceAudioLibrary(private val context: Context) {
         const val CHANNEL = "com.example.symphonium_clone/audio_library"
         val queryExecutor = Executors.newSingleThreadExecutor()
         private val artworkExecutor = Executors.newFixedThreadPool(2)
+        private val fingerprintExecutor = Executors.newSingleThreadExecutor()
         private val attached = WeakHashMap<FlutterEngine, Unit>()
         private val stateFiles = mapOf(
             "SavedMusic" to "saved_music.json",
@@ -45,6 +46,22 @@ internal class DeviceAudioLibrary(private val context: Context) {
         MethodChannel(engine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "loadLibrary", "loadDeviceLibrary" -> loadLibrary(result)
+                "loadLibrarySnapshot" -> loadLibrarySnapshot(result)
+                "identifyAudioFingerprint" -> {
+                    val uri = call.argument<String>("uri")?.let(Uri::parse)
+                    if (uri == null) {
+                        result.error("fingerprint_failed", "Missing audio file", null)
+                    } else fingerprintExecutor.execute {
+                        try {
+                            val fingerprint = AudioFingerprint(context).identify(uri)
+                            main.post { result.success(fingerprint) }
+                        } catch (_: Exception) {
+                            main.post {
+                                result.error("fingerprint_failed", "Could not read the audio file", null)
+                            }
+                        }
+                    }
+                }
                 "loadSavedMusic", "loadPlaybackMemory", "loadServerCache", "loadBackupJournal", "loadRenameTitleJournal" -> {
                     val fileName = stateFiles.getValue(call.method.removePrefix("load"))
                     queryExecutor.execute {
@@ -157,6 +174,25 @@ internal class DeviceAudioLibrary(private val context: Context) {
         } catch (error: Exception) {
             file.failWrite(output)
             throw error
+        }
+    }
+
+    private fun loadLibrarySnapshot(result: MethodChannel.Result) {
+        queryExecutor.execute {
+            try {
+                val bytes = if (hasAudioAccess()) {
+                    try {
+                        libraryFile().openRead().use { it.readBytes() }
+                    } catch (_: java.io.FileNotFoundException) {
+                        null
+                    }
+                } else {
+                    null
+                }
+                main.post { result.success(bytes) }
+            } catch (error: Exception) {
+                main.post { result.error("load_failed", error.localizedMessage, null) }
+            }
         }
     }
 

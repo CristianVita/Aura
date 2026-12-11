@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' show FrameTiming;
 
 import 'package:aura/app_language.dart';
+import 'package:aura/audio_library.dart';
 import 'package:aura/l10n/app_localizations_en.dart';
 import 'package:aura/main.dart' as aura;
 import 'package:aura/navigation_ui.dart';
@@ -148,6 +149,41 @@ Finder _navigation(IconData icon) => find
     .hitTestable()
     .first;
 
+Future<Map<String, Object>> _measureAndroidCatalogPaths() async {
+  const library = AudioLibrary();
+  final legacy = <int>[], snapshot = <int>[];
+  List<Object?>? nativeRows, snapshotRows;
+  Future<void> readNativeRows() async {
+    final timer = Stopwatch()..start();
+    nativeRows = await library.invokeListMethod<Object?>('loadDeviceLibrary');
+    timer.stop();
+    legacy.add(timer.elapsedMicroseconds);
+  }
+
+  Future<void> readSnapshot() async {
+    final timer = Stopwatch()..start();
+    snapshotRows = await library.loadCatalog(
+      report: (stage) {
+        if (stage == 'localCatalogRead') timer.stop();
+      },
+    );
+    snapshot.add(timer.elapsedMicroseconds);
+  }
+
+  for (var i = 0; i < 4; i++) {
+    if (i.isEven) {
+      await readNativeRows();
+      await readSnapshot();
+    } else {
+      await readSnapshot();
+      await readNativeRows();
+    }
+    expect(nativeRows, hasLength(_trackCount));
+    expect(snapshotRows, nativeRows);
+  }
+  return {'legacyRows': _summarize(legacy), 'snapshot': _summarize(snapshot)};
+}
+
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets('measure Aura startup and search with 5000 tracks', (
@@ -180,6 +216,10 @@ void main() {
       final strings = AppLocalizationsEn();
       final ready = find.text(strings.libraryRhythm(_trackCount));
       final startup = Stopwatch()..start();
+      final marks = <String, double>{};
+      aura.reportStartupStage = (stage) {
+        marks[stage] = startup.elapsedMicroseconds / 1000;
+      };
       await aura.main();
       await tester.pump();
       while (ready.evaluate().isEmpty &&
@@ -188,8 +228,30 @@ void main() {
         await tester.pump();
       }
       startup.stop();
+      aura.reportStartupStage = null;
       expect(ready, findsOneWidget);
+      expect(
+        marks.keys,
+        containsAllInOrder([
+          'backupRecoveryReady',
+          'settingsReady',
+          'audioRuntimeReady',
+          if (Platform.isAndroid) 'mediaServiceReady',
+          'audioReady',
+          'libraryLoadStarted',
+          'localCatalogStarted',
+          'localCatalogRead',
+          'navidromeCatalogRead',
+          'offlineCatalogRead',
+          'catalogRead',
+          'catalogMapped',
+          'playbackMemoryReady',
+        ]),
+      );
 
+      final catalogPaths = Platform.isAndroid
+          ? await _measureAndroidCatalogPaths()
+          : null;
       await tester.tap(_navigation(Icons.search_rounded));
       await tester.pumpAndSettle();
       tester.testTextInput.register();
@@ -220,6 +282,8 @@ void main() {
         'platform': Platform.operatingSystem,
         'tracks': _trackCount,
         'dartStartupToLibraryMs': startup.elapsedMicroseconds / 1000,
+        'startupMarksMs': marks,
+        'androidCatalogPaths': ?catalogPaths,
         'search': {
           'common': _summarize(common),
           'precise': _summarize(precise),
@@ -231,6 +295,7 @@ void main() {
       binding.reportData = results;
       debugPrint('AURA_PERF ${jsonEncode(results)}');
     } finally {
+      aura.reportStartupStage = null;
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
       tester.testTextInput.unregister();

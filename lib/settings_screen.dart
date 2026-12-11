@@ -233,52 +233,93 @@ class SettingsScreen extends StatelessWidget {
                       onTap: () => _settingsPage(
                         context,
                         context.appStrings.uiNowPlayingScreen,
-                        (context) => [
-                          _SettingsGroup(
-                            title: context.appStrings.uiAudioOutput,
-                            children: [
-                              SwitchListTile(
-                                title: Text(
-                                  context.appStrings.showPlayerVolume,
+                        (context) {
+                          final strings = context.appStrings;
+                          final saved = SavedMusicScope.of(context);
+                          final features = saved.data.audioFeatures;
+
+                          SwitchListTile toggle(
+                            String title,
+                            bool value,
+                            Future<void> Function(bool) update,
+                          ) => SwitchListTile(
+                            title: Text(title),
+                            value: value,
+                            onChanged: !saved.ready
+                                ? null
+                                : (value) => saveMusicAction(
+                                    context,
+                                    () => update(value),
+                                  ),
+                          );
+
+                          return [
+                            _SettingsGroup(
+                              title: strings.uiMediaControls,
+                              children: [
+                                toggle(
+                                  strings.landingFavorites,
+                                  features.showPlayerFavorite,
+                                  (value) => saved.setExpandedPlayerDisplay(
+                                    favorite: value,
+                                  ),
                                 ),
-                                value: SavedMusicScope.of(context)
-                                    .data
-                                    .audioFeatures
-                                    .showPlayerVolume,
-                                onChanged: !SavedMusicScope.of(context).ready
-                                    ? null
-                                    : (value) => saveMusicAction(context, () {
-                                        final saved = SavedMusicScope.of(
-                                          context,
-                                        );
-                                        return saved.setAudioFeatures(
-                                          saved.data.audioFeatures.copy(
-                                            showPlayerVolume: value,
-                                          ),
-                                        );
-                                      }),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          _SettingsGroup(
-                            title: context.appStrings.uiTrackRatings,
-                            children: [
-                              Padding(
-                                padding: EdgeInsets.all(8),
-                                child: RatingSizeSettings(),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            context.appStrings.uiSwipeAcrossTheStarsToRateIn399,
-                            style: TextStyle(
-                              color: context.auraMuted,
-                              height: 1.5,
+                                toggle(
+                                  strings.uiTrackInformation,
+                                  features.showPlayerTrackInfo,
+                                  (value) => saved.setExpandedPlayerDisplay(
+                                    trackInfo: value,
+                                  ),
+                                ),
+                                toggle(
+                                  strings.lyricsTitle,
+                                  features.showPlayerLyrics,
+                                  (value) => saved.setExpandedPlayerDisplay(
+                                    lyrics: value,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 16),
+                            _SettingsGroup(
+                              title: strings.uiAudioOutput,
+                              children: [
+                                toggle(
+                                  strings.showPlayerVolume,
+                                  features.showPlayerVolume,
+                                  (value) => saved.setExpandedPlayerDisplay(
+                                    volume: value,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            _SettingsGroup(
+                              title: strings.uiTrackRatings,
+                              children: [
+                                toggle(
+                                  strings.uiSwipeToRate,
+                                  features.showPlayerRating,
+                                  (value) => saved.setExpandedPlayerDisplay(
+                                    rating: value,
+                                  ),
+                                ),
+                                const Padding(
+                                  padding: EdgeInsets.all(8),
+                                  child: RatingSizeSettings(),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              strings.uiSwipeAcrossTheStarsToRateIn399,
+                              style: TextStyle(
+                                color: context.auraMuted,
+                                height: 1.5,
+                              ),
+                            ),
+                          ];
+                        },
                       ),
                     ),
                   ],

@@ -299,6 +299,39 @@ void main() {
     );
   });
 
+  test('metadata backup remaps original recordings and merges by field', () {
+    const originalUri = 'content://media/external/audio/media/1';
+    const destinationUri = 'file:///music/new.mp3';
+    final saved = SavedMusicData(
+      trackArtists: {originalUri: 'Imported artist'},
+      trackAlbums: {originalUri: 'Imported album'},
+    );
+    final original = track(originalUri);
+    final backup = AuraBackup.decode(
+      AuraBackup.capture(saved, PlaybackMemoryData(), [
+        saved.displayTrack(original),
+      ]).encode(),
+    );
+    final plan = BackupPlan(backup, [track(destinationUri)]);
+    final merged = plan.savedResult(
+      SavedMusicData(trackArtists: {destinationUri: 'Kept artist'}),
+      replace: false,
+      settings: false,
+    );
+    expect(plan.remapped, 1);
+    expect(merged.trackArtists, {destinationUri: 'Kept artist'});
+    expect(merged.trackAlbums, {destinationUri: 'Imported album'});
+
+    final missing = BackupPlan(
+      backup,
+      [],
+    ).savedResult(SavedMusicData(), replace: true, settings: false);
+    expect(
+      SavedMusicData.decode(missing.encode()).trackAlbums.values.single,
+      'Imported album',
+    );
+  });
+
   test('merge is idempotent, keeps current ratings and playlist names; settings are opt-in', () {
     final plan = BackupPlan(sampleBackup(), [track('new')]);
     final current = SavedMusicData(

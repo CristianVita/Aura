@@ -1,4 +1,8 @@
 {
+  "miniPlayerStyle": "ミニプレーヤーのスタイル",
+  "miniFloatingCard": "フローティングカード",
+  "miniProgressRing": "進行状況リング",
+  "miniQuickRating": "クイック評価",
   "playerControlStyle": "操作ボタンのスタイル",
   "playerCircles": "円形",
   "playerBar": "一体型バー",

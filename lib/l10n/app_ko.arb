@@ -1,4 +1,8 @@
 {
+  "miniPlayerStyle": "미니 플레이어 스타일",
+  "miniFloatingCard": "플로팅 카드",
+  "miniProgressRing": "진행 링",
+  "miniQuickRating": "빠른 평가",
   "playerControlStyle": "재생 버튼 스타일",
   "playerCircles": "원형",
   "playerBar": "통합 바",

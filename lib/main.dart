@@ -41,8 +41,7 @@ import 'saved_music_ui.dart';
 import 'search_history.dart';
 import 'playback_queue.dart';
 import 'player_controls.dart';
-import 'player_skip_button.dart';
-import 'mini_player_swipe.dart';
+import 'mini_player.dart';
 import 'player_quick_actions.dart';
 import 'playback_settings_controller.dart';
 import 'replay_gain.dart';
@@ -2282,150 +2281,29 @@ class _MiniPlayer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final features = SavedMusicScope.of(context).data.audioFeatures;
-    final info = Row(
-      children: [
-        TrackArtwork(
-          uri: track.artworkUri.toString(),
-          cacheKey: track.artworkKey,
-          album: track.artworkAlbum,
-          size: 42,
-          radius: 6,
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                track.displayTitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                track.displayArtist,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: context.auraMuted, fontSize: 12),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-    final buttons = [
-      if (features.showMiniPrevious)
-        PlayerSkipButton(
-          next: false,
-          enabled: player.hasPrevious,
+    final style = features.miniPlayerStyle;
+    return StreamBuilder<PlayerState>(
+      stream: player.playerStateStream,
+      initialData: player.playerState,
+      builder: (context, snapshot) {
+        final state = snapshot.data!;
+        return MiniPlayerPanel(
+          player: player,
+          track: track,
+          style: style,
+          buttons: features.buttonsFor(style),
+          showProgress: features.showMiniProgress,
+          playing:
+              state.playing &&
+              state.processingState != ProcessingState.completed,
+          onOpen: onTap,
+          onToggle: () => _togglePlayback(context, player),
           onSkip: _audioRuntime.skip,
-          color: context.auraMuted,
-        ),
-      StreamBuilder<PlayerState>(
-        stream: player.playerStateStream,
-        initialData: player.playerState,
-        builder: (context, snapshot) {
-          final isPlaying =
-              (snapshot.data?.playing ?? false) &&
-              snapshot.data?.processingState != ProcessingState.completed;
-          return IconButton(
-            tooltip: isPlaying
-                ? context.appStrings.uiPause
-                : context.appStrings.previewButton,
-            onPressed: () => _togglePlayback(context, player),
-            icon: Icon(
-              isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-              color: context.auraAccent,
-              size: 30,
-            ),
-          );
-        },
-      ),
-      if (features.showMiniFavorite)
-        SavedTrackActions(track: track, showPlaylist: false),
-      if (features.showMiniNext)
-        PlayerSkipButton(
-          next: true,
-          enabled: player.hasNext,
-          onSkip: _audioRuntime.skip,
-          color: context.auraMuted,
-        ),
-    ];
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
-      child: Material(
-        color: context.auraAccent.withValues(alpha: .12),
-        borderRadius: BorderRadius.circular(12),
-        clipBehavior: Clip.antiAlias,
-        child: MiniPlayerSwipe(
-          onSkip: features.miniSwipeToSkip
+          onSwipe: features.miniSwipeToSkip
               ? (next) => _swipeToSkip(context, next)
               : null,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 3, 4, 0),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final titleWidth = MediaQuery.textScalerOf(context)
-                          .scale(80);
-                      final minimumWidth =
-                          54 + 48 * buttons.length + titleWidth;
-                      if (constraints.maxWidth >= minimumWidth) {
-                        return Row(
-                          children: [
-                            Expanded(child: info),
-                            ...buttons,
-                          ],
-                        );
-                      }
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          info,
-                          Wrap(children: buttons),
-                        ],
-                      );
-                    },
-                  ),
-                  if (features.showMiniProgress)
-                    StreamBuilder<Duration>(
-                      stream: player.positionStream,
-                      builder: (context, positionSnapshot) {
-                        final position = positionSnapshot.data ?? Duration.zero;
-                        return StreamBuilder<Duration?>(
-                          stream: player.durationStream,
-                          builder: (context, durationSnapshot) {
-                            final total =
-                                durationSnapshot.data?.inMilliseconds ?? 0;
-                            final value = total <= 0
-                                ? 0.0
-                                : (position.inMilliseconds / total).clamp(
-                                    0.0,
-                                    1.0,
-                                  );
-                            return LinearProgressIndicator(
-                              value: value,
-                              minHeight: 2,
-                              backgroundColor: context.auraOnSurface.withValues(
-                                alpha: 0.08,
-                              ),
-                              color: context.auraAccent,
-                            );
-                          },
-                        );
-                      },
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

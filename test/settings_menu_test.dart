@@ -157,6 +157,38 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(miniPlayer);
       await tester.pumpAndSettle();
+      expect(find.text('Card flotant'), findsOneWidget);
+      for (final style in [
+        MiniPlayerStyle.progressRing,
+        MiniPlayerStyle.quickRating,
+        MiniPlayerStyle.floatingCard,
+      ]) {
+        await tester.tap(find.text('Stilul mini-playerului'));
+        await tester.pumpAndSettle();
+        expect(find.byType(StylePreviewCard), findsNWidgets(3));
+        final choice = find.byKey(ValueKey(style));
+        await tester.ensureVisible(choice);
+        await tester.pumpAndSettle();
+        await tester.tap(choice);
+        await tester.pumpAndSettle();
+        expect(tester.widget<StylePreviewCard>(choice).selected, isTrue);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        if (style == MiniPlayerStyle.progressRing) {
+          final heart = find.widgetWithText(SwitchListTile, 'Favorite');
+          expect(tester.widget<SwitchListTile>(heart).value, isFalse);
+          await tester.tap(heart);
+          await tester.pumpAndSettle();
+        }
+        final data = SavedMusicData.decode(storage.value!);
+        expect(data.audioFeatures.miniPlayerStyle, style);
+        expect(data.audioFeatures.ringButtons.favorite, isTrue);
+        expect(
+          data.audioFeatures.playerControlStyle,
+          PlayerControlStyle.singleRow,
+        );
+        expect(data.ratingOf('track-a'), 4.5);
+      }
       final previous = find.widgetWithText(SwitchListTile, 'Piesa anterioară');
       final favorite = find.widgetWithText(SwitchListTile, 'Favorite');
       final next = find.widgetWithText(SwitchListTile, 'Piesa următoare');

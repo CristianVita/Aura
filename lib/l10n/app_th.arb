@@ -1,4 +1,8 @@
 {
+  "miniPlayerStyle": "รูปแบบเครื่องเล่นขนาดเล็ก",
+  "miniFloatingCard": "การ์ดลอย",
+  "miniProgressRing": "วงแหวนความคืบหน้า",
+  "miniQuickRating": "ให้คะแนนด่วน",
   "playerControlStyle": "รูปแบบปุ่มควบคุม",
   "playerCircles": "วงกลม",
   "playerBar": "แถบเดียว",

@@ -1,4 +1,8 @@
 {
+  "miniPlayerStyle": "Stilul mini-playerului",
+  "miniFloatingCard": "Card flotant",
+  "miniProgressRing": "Inel de progres",
+  "miniQuickRating": "Rating rapid",
   "playerControlStyle": "Stilul comenzilor",
   "playerCircles": "Cercuri",
   "playerBar": "Bară unitară",

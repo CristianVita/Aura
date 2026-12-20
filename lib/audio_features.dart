@@ -2,6 +2,39 @@ import 'replay_gain.dart';
 
 enum PlayerControlStyle { circles, bar, singleRow }
 
+enum MiniPlayerStyle { floatingCard, progressRing, quickRating }
+
+class MiniButtons {
+  const MiniButtons({
+    this.previous = true,
+    this.favorite = true,
+    this.next = true,
+  });
+  final bool previous, favorite, next;
+
+  MiniButtons copy({bool? previous, bool? favorite, bool? next}) => MiniButtons(
+    previous: previous ?? this.previous,
+    favorite: favorite ?? this.favorite,
+    next: next ?? this.next,
+  );
+
+  Map<String, bool> toJson() => {
+    'previous': previous,
+    'favorite': favorite,
+    'next': next,
+  };
+
+  MiniButtons restore(Object? json) {
+    if (json is! Map) return this;
+    bool? flag(String key) => json[key] is bool ? json[key] as bool : null;
+    return copy(
+      previous: flag('previous'),
+      favorite: flag('favorite'),
+      next: flag('next'),
+    );
+  }
+}
+
 class AudioFeatures {
   const AudioFeatures({
     this.crossfadeSeconds = 0,
@@ -22,6 +55,9 @@ class AudioFeatures {
     this.showPlayerLyrics = true,
     this.showPlayerRating = true,
     this.playerControlStyle = PlayerControlStyle.circles,
+    this.miniPlayerStyle = MiniPlayerStyle.floatingCard,
+    this.ringButtons = const MiniButtons(favorite: false),
+    this.ratingButtons = const MiniButtons(),
     this.showMiniPrevious = false,
     this.showMiniFavorite = true,
     this.showMiniNext = true,
@@ -38,6 +74,18 @@ class AudioFeatures {
   final bool showPlayerLyrics;
   final bool showPlayerRating;
   final PlayerControlStyle playerControlStyle;
+  final MiniPlayerStyle miniPlayerStyle;
+  final MiniButtons ringButtons, ratingButtons;
+
+  MiniButtons buttonsFor(MiniPlayerStyle style) => switch (style) {
+    MiniPlayerStyle.floatingCard => MiniButtons(
+      previous: showMiniPrevious,
+      favorite: showMiniFavorite,
+      next: showMiniNext,
+    ),
+    MiniPlayerStyle.progressRing => ringButtons,
+    MiniPlayerStyle.quickRating => ratingButtons,
+  };
   final bool showMiniPrevious, showMiniFavorite, showMiniNext;
   final bool miniSwipeToSkip;
   final bool showMiniProgress, restoreQueueOnLaunch;
@@ -67,6 +115,9 @@ class AudioFeatures {
     bool? showPlayerLyrics,
     bool? showPlayerRating,
     PlayerControlStyle? playerControlStyle,
+    MiniPlayerStyle? miniPlayerStyle,
+    MiniButtons? ringButtons,
+    MiniButtons? ratingButtons,
     bool? showMiniPrevious,
     bool? showMiniFavorite,
     bool? showMiniNext,
@@ -92,6 +143,9 @@ class AudioFeatures {
     showPlayerLyrics: showPlayerLyrics ?? this.showPlayerLyrics,
     showPlayerRating: showPlayerRating ?? this.showPlayerRating,
     playerControlStyle: playerControlStyle ?? this.playerControlStyle,
+    miniPlayerStyle: miniPlayerStyle ?? this.miniPlayerStyle,
+    ringButtons: ringButtons ?? this.ringButtons,
+    ratingButtons: ratingButtons ?? this.ratingButtons,
     showMiniPrevious: showMiniPrevious ?? this.showMiniPrevious,
     showMiniFavorite: showMiniFavorite ?? this.showMiniFavorite,
     showMiniNext: showMiniNext ?? this.showMiniNext,
@@ -118,6 +172,9 @@ class AudioFeatures {
     'showPlayerLyrics': showPlayerLyrics,
     'showPlayerRating': showPlayerRating,
     'playerControlStyle': playerControlStyle.name,
+    'miniPlayerStyle': miniPlayerStyle.name,
+    'ringButtons': ringButtons.toJson(),
+    'ratingButtons': ratingButtons.toJson(),
     'showMiniPrevious': showMiniPrevious,
     'showMiniFavorite': showMiniFavorite,
     'showMiniNext': showMiniNext,
@@ -173,6 +230,16 @@ class AudioFeatures {
         orElse: () => PlayerControlStyle.circles,
       ),
       showMiniPrevious: value['showMiniPrevious'] as bool? ?? false,
+      miniPlayerStyle: MiniPlayerStyle.values.firstWhere(
+        (style) => style.name == value['miniPlayerStyle'],
+        orElse: () => MiniPlayerStyle.floatingCard,
+      ),
+      ringButtons: const AudioFeatures().ringButtons.restore(
+        value['ringButtons'],
+      ),
+      ratingButtons: const AudioFeatures().ratingButtons.restore(
+        value['ratingButtons'],
+      ),
       showMiniFavorite: value['showMiniFavorite'] as bool? ?? true,
       showMiniNext: value['showMiniNext'] as bool? ?? true,
       miniSwipeToSkip: value['miniSwipeToSkip'] as bool? ?? false,

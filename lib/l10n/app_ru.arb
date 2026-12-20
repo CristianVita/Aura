@@ -1,4 +1,8 @@
 {
+  "miniPlayerStyle": "Стиль мини-плеера",
+  "miniFloatingCard": "Плавающая карточка",
+  "miniProgressRing": "Кольцо прогресса",
+  "miniQuickRating": "Быстрая оценка",
   "playerControlStyle": "Стиль управления",
   "playerCircles": "Круги",
   "playerBar": "Единая панель",

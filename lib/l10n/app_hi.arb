@@ -1,4 +1,8 @@
 {
+  "miniPlayerStyle": "मिनी-प्लेयर की शैली",
+  "miniFloatingCard": "फ़्लोटिंग कार्ड",
+  "miniProgressRing": "प्रगति रिंग",
+  "miniQuickRating": "त्वरित रेटिंग",
   "playerControlStyle": "कंट्रोल की शैली",
   "playerCircles": "गोले",
   "playerBar": "एकीकृत बार",

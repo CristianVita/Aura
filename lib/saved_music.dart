@@ -540,19 +540,33 @@ class SavedMusicStore extends ChangeNotifier {
         data.copy(audioFeatures: AudioFeatures.fromJson(features.toJson())),
   );
 
+  Future<void> setMiniPlayerStyle(MiniPlayerStyle style) => _update(
+    (data) => data.copy(
+      audioFeatures: data.audioFeatures.copy(miniPlayerStyle: style),
+    ),
+  );
+
   Future<void> setMiniPlayerButtons({
     bool? previous,
     bool? favorite,
     bool? next,
-  }) => _update(
-    (data) => data.copy(
-      audioFeatures: data.audioFeatures.copy(
-        showMiniPrevious: previous,
-        showMiniFavorite: favorite,
-        showMiniNext: next,
-      ),
-    ),
-  );
+  }) => _update((data) {
+    final features = data.audioFeatures;
+    final buttons = features
+        .buttonsFor(features.miniPlayerStyle)
+        .copy(previous: previous, favorite: favorite, next: next);
+    return data.copy(
+      audioFeatures: switch (features.miniPlayerStyle) {
+        MiniPlayerStyle.floatingCard => features.copy(
+          showMiniPrevious: buttons.previous,
+          showMiniFavorite: buttons.favorite,
+          showMiniNext: buttons.next,
+        ),
+        MiniPlayerStyle.progressRing => features.copy(ringButtons: buttons),
+        MiniPlayerStyle.quickRating => features.copy(ratingButtons: buttons),
+      },
+    );
+  });
 
   Future<void> setExpandedPlayerDisplay({
     PlayerControlStyle? style,

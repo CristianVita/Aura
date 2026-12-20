@@ -1,4 +1,8 @@
 {
+  "miniPlayerStyle": "Стиль мініпрогравача",
+  "miniFloatingCard": "Плаваюча картка",
+  "miniProgressRing": "Кільце прогресу",
+  "miniQuickRating": "Швидка оцінка",
   "playerControlStyle": "Стиль керування",
   "playerCircles": "Кола",
   "playerBar": "Єдина панель",

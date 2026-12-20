@@ -13,7 +13,14 @@ import 'library_preferences.dart';
 import 'track_artwork.dart';
 
 class TrackRating extends StatefulWidget {
-  const TrackRating({super.key, required this.uri});
+  const TrackRating({super.key, required this.uri, this.compact = false});
+  final bool compact;
+  static double starSize(BuildContext context) =>
+      switch (SavedMusicScope.of(context).data.starSize) {
+        RatingStarSize.small => 24.0,
+        RatingStarSize.medium => 32.0,
+        RatingStarSize.large => 40.0,
+      };
   final String uri;
   @override
   State<TrackRating> createState() => _TrackRatingState();
@@ -33,12 +40,8 @@ class _TrackRatingState extends State<TrackRating> {
     final store = SavedMusicScope.of(context);
     final rating = _preview ?? store.data.ratingOf(widget.uri);
     final enabled = store.ready && !_busy;
-    final iconSize = switch (store.data.starSize) {
-      RatingStarSize.small => 24.0,
-      RatingStarSize.medium => 32.0,
-      RatingStarSize.large => 40.0,
-    };
-    final cellWidth = iconSize + 8;
+    final iconSize = TrackRating.starSize(context);
+    final cellWidth = widget.compact ? 48.0 : iconSize + 8;
     final width = cellWidth * 5;
     void preview(Offset position) {
       final x = Directionality.of(context) == TextDirection.rtl
@@ -50,12 +53,13 @@ class _TrackRatingState extends State<TrackRating> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          rating == 0
-              ? context.appStrings.uiUnrated
-              : context.appStrings.yourRating(formatRating(rating)),
-          style: TextStyle(color: context.auraMuted, fontSize: 12),
-        ),
+        if (!widget.compact)
+          Text(
+            rating == 0
+                ? context.appStrings.uiUnrated
+                : context.appStrings.yourRating(formatRating(rating)),
+            style: TextStyle(color: context.auraMuted, fontSize: 12),
+          ),
         Wrap(
           alignment: WrapAlignment.center,
           children: [
@@ -97,7 +101,9 @@ class _TrackRatingState extends State<TrackRating> {
                           width: cellWidth,
                           child: IconButton(
                             padding: EdgeInsets.zero,
-                            tooltip: star == 1
+                            tooltip: widget.compact && rating == star
+                                ? context.appStrings.uiClearRating
+                                : star == 1
                                 ? context.appStrings.uiGive1Star
                                 : context.appStrings.giveStars(star),
                             iconSize: iconSize,
@@ -129,7 +135,10 @@ class _TrackRatingState extends State<TrackRating> {
                               ),
                             ),
                             onPressed: enabled
-                                ? () => _save(store, star)
+                                ? () => _save(
+                                    store,
+                                    widget.compact && rating == star ? 0 : star,
+                                  )
                                 : null,
                           ),
                         ),
@@ -138,11 +147,14 @@ class _TrackRatingState extends State<TrackRating> {
                 ),
               ),
             ),
-            IconButton(
-              tooltip: context.appStrings.uiClearRating,
-              icon: const Icon(Icons.clear_rounded, size: 18),
-              onPressed: enabled && rating != 0 ? () => _save(store, 0) : null,
-            ),
+            if (!widget.compact)
+              IconButton(
+                tooltip: context.appStrings.uiClearRating,
+                icon: const Icon(Icons.clear_rounded, size: 18),
+                onPressed: enabled && rating != 0
+                    ? () => _save(store, 0)
+                    : null,
+              ),
           ],
         ),
       ],

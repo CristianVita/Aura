@@ -1,4 +1,8 @@
 {
+  "miniPlayerStyle": "Mini-Player-Stil",
+  "miniFloatingCard": "Schwebende Karte",
+  "miniProgressRing": "Fortschrittsring",
+  "miniQuickRating": "Schnellbewertung",
   "playerControlStyle": "Stil der Steuerelemente",
   "playerCircles": "Kreise",
   "playerBar": "Durchgehende Leiste",

@@ -1,4 +1,8 @@
 {
+  "miniPlayerStyle": "Mini-player style",
+  "miniFloatingCard": "Floating card",
+  "miniProgressRing": "Progress ring",
+  "miniQuickRating": "Quick rating",
   "playerControlStyle": "Control style",
   "playerCircles": "Circles",
   "playerBar": "Unified bar",

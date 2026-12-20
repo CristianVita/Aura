@@ -1,4 +1,8 @@
 {
+  "miniPlayerStyle": "Kiểu trình phát thu nhỏ",
+  "miniFloatingCard": "Thẻ nổi",
+  "miniProgressRing": "Vòng tiến trình",
+  "miniQuickRating": "Đánh giá nhanh",
   "playerControlStyle": "Kiểu điều khiển",
   "playerCircles": "Hình tròn",
   "playerBar": "Thanh hợp nhất",

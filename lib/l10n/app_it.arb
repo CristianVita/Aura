@@ -1,4 +1,8 @@
 {
+  "miniPlayerStyle": "Stile del mini player",
+  "miniFloatingCard": "Scheda mobile",
+  "miniProgressRing": "Anello di avanzamento",
+  "miniQuickRating": "Valutazione rapida",
   "playerControlStyle": "Stile dei controlli",
   "playerCircles": "Cerchi",
   "playerBar": "Barra unificata",

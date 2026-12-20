@@ -161,19 +161,20 @@ class PlayerControls extends StatelessWidget {
   }
 }
 
-class PlayerStylePreview extends StatelessWidget {
-  const PlayerStylePreview({
+class StylePreviewCard extends StatelessWidget {
+  const StylePreviewCard({
     super.key,
-    required this.style,
+    required this.label,
     required this.selected,
     required this.onTap,
+    required this.child,
+    this.width = 312,
   });
-  final PlayerControlStyle style;
+  final String label;
   final bool selected;
   final VoidCallback onTap;
-
-  static void _noop() {}
-  static Future<void> _skip(bool next) async {}
+  final Widget child;
+  final double width;
 
   @override
   Widget build(BuildContext context) {
@@ -210,7 +211,7 @@ class PlayerStylePreview extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          style.label(context),
+                          label,
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                       ),
@@ -228,23 +229,7 @@ class PlayerStylePreview extends StatelessWidget {
                       child: IgnorePointer(
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
-                          child: SizedBox(
-                            width: 312,
-                            child: PlayerControls(
-                              style: style,
-                              playing: false,
-                              hasPrevious: true,
-                              hasNext: true,
-                              shuffle: false,
-                              loop: LoopMode.off,
-                              count: 12,
-                              onSkip: _skip,
-                              onToggle: _noop,
-                              onShuffle: _noop,
-                              onRepeat: _noop,
-                              onQueue: _noop,
-                            ),
-                          ),
+                          child: SizedBox(width: width, child: child),
                         ),
                       ),
                     ),
@@ -257,4 +242,40 @@ class PlayerStylePreview extends StatelessWidget {
       ),
     );
   }
+}
+
+class PlayerStylePreview extends StatelessWidget {
+  const PlayerStylePreview({
+    super.key,
+    required this.style,
+    required this.selected,
+    required this.onTap,
+  });
+  final PlayerControlStyle style;
+  final bool selected;
+  final VoidCallback onTap;
+
+  static void _noop() {}
+  static Future<void> _skip(bool next) async {}
+
+  @override
+  Widget build(BuildContext context) => StylePreviewCard(
+    label: style.label(context),
+    selected: selected,
+    onTap: onTap,
+    child: PlayerControls(
+      style: style,
+      playing: false,
+      hasPrevious: true,
+      hasNext: true,
+      shuffle: false,
+      loop: LoopMode.off,
+      count: 12,
+      onSkip: _skip,
+      onToggle: _noop,
+      onShuffle: _noop,
+      onRepeat: _noop,
+      onQueue: _noop,
+    ),
+  );
 }

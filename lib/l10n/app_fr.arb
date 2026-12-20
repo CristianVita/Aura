@@ -1,4 +1,8 @@
 {
+  "miniPlayerStyle": "Style du mini-lecteur",
+  "miniFloatingCard": "Carte flottante",
+  "miniProgressRing": "Anneau de progression",
+  "miniQuickRating": "Évaluation rapide",
   "playerControlStyle": "Style des commandes",
   "playerCircles": "Cercles",
   "playerBar": "Barre unifiée",

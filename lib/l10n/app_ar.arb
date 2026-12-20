@@ -1,4 +1,8 @@
 {
+  "miniPlayerStyle": "نمط المشغّل المصغّر",
+  "miniFloatingCard": "بطاقة عائمة",
+  "miniProgressRing": "حلقة التقدّم",
+  "miniQuickRating": "تقييم سريع",
   "playerControlStyle": "نمط عناصر التحكم",
   "playerCircles": "دوائر",
   "playerBar": "شريط موحّد",

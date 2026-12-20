@@ -1,4 +1,8 @@
 {
+  "miniPlayerStyle": "Estilo do miniplayer",
+  "miniFloatingCard": "Cartão flutuante",
+  "miniProgressRing": "Anel de progresso",
+  "miniQuickRating": "Avaliação rápida",
   "playerControlStyle": "Estilo dos controles",
   "playerCircles": "Círculos",
   "playerBar": "Barra unificada",

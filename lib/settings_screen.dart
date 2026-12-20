@@ -69,6 +69,30 @@ Future<void> _settingsPage(
   ),
 );
 
+List<Widget> _miniStyleChoices(BuildContext context) {
+  final store = SavedMusicScope.of(context);
+  final features = store.data.audioFeatures;
+  final current = features.miniPlayerStyle;
+  return [
+    for (final style in MiniPlayerStyle.values)
+      StylePreviewCard(
+        key: ValueKey(style),
+        label: style.label(context),
+        selected: current == style,
+        width: MediaQuery.sizeOf(context).width.clamp(280.0, 380.0),
+        onTap: () {
+          if (style == current) return;
+          saveMusicAction(context, () => store.setMiniPlayerStyle(style));
+        },
+        child: MiniPlayerPanel.preview(
+          style: style,
+          buttons: features.buttonsFor(style),
+          showProgress: features.showMiniProgress,
+        ),
+      ),
+  ];
+}
+
 List<Widget> _playerStyleChoices(BuildContext context) {
   final store = SavedMusicScope.of(context);
   final current = store.data.audioFeatures.playerControlStyle;
@@ -195,10 +219,24 @@ class SettingsScreen extends StatelessWidget {
                           final saved = SavedMusicScope.of(context);
                           final features = saved.data.audioFeatures;
                           final strings = context.appStrings;
+                          final style = features.miniPlayerStyle;
+                          final buttons = features.buttonsFor(style);
                           return [
+                            _SettingsRow(
+                              icon: Icons.tune_rounded,
+                              title: strings.miniPlayerStyle,
+                              subtitle: style.label(context),
+                              onTap: !saved.ready
+                                  ? null
+                                  : () => _settingsPage(
+                                      context,
+                                      strings.miniPlayerStyle,
+                                      _miniStyleChoices,
+                                    ),
+                            ),
                             SwitchListTile(
                               title: Text(strings.uiPreviousTrack),
-                              value: features.showMiniPrevious,
+                              value: buttons.previous,
                               onChanged: !saved.ready
                                   ? null
                                   : (value) => saveMusicAction(
@@ -210,7 +248,7 @@ class SettingsScreen extends StatelessWidget {
                             ),
                             SwitchListTile(
                               title: Text(strings.landingFavorites),
-                              value: features.showMiniFavorite,
+                              value: buttons.favorite,
                               onChanged: !saved.ready
                                   ? null
                                   : (value) => saveMusicAction(
@@ -222,7 +260,7 @@ class SettingsScreen extends StatelessWidget {
                             ),
                             SwitchListTile(
                               title: Text(strings.uiNextTrack),
-                              value: features.showMiniNext,
+                              value: buttons.next,
                               onChanged: !saved.ready
                                   ? null
                                   : (value) => saveMusicAction(

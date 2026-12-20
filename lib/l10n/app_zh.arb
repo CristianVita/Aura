@@ -1,4 +1,8 @@
 {
+  "miniPlayerStyle": "迷你播放器样式",
+  "miniFloatingCard": "悬浮卡片",
+  "miniProgressRing": "环形进度条",
+  "miniQuickRating": "快速评分",
   "playerControlStyle": "控制样式",
   "playerCircles": "圆形",
   "playerBar": "一体式控制栏",

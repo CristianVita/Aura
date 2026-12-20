@@ -1,4 +1,8 @@
 {
+  "miniPlayerStyle": "Stijl van minispeler",
+  "miniFloatingCard": "Zwevende kaart",
+  "miniProgressRing": "Voortgangsring",
+  "miniQuickRating": "Snel beoordelen",
   "playerControlStyle": "Bedieningsstijl",
   "playerCircles": "Cirkels",
   "playerBar": "Eén balk",

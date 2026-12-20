@@ -1,4 +1,8 @@
 {
+  "miniPlayerStyle": "Styl miniodtwarzacza",
+  "miniFloatingCard": "Pływająca karta",
+  "miniProgressRing": "Pierścień postępu",
+  "miniQuickRating": "Szybka ocena",
   "playerControlStyle": "Styl sterowania",
   "playerCircles": "Koła",
   "playerBar": "Wspólny pasek",

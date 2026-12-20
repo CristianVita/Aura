@@ -1,4 +1,8 @@
 {
+  "miniPlayerStyle": "Gaya pemutar mini",
+  "miniFloatingCard": "Kartu mengambang",
+  "miniProgressRing": "Cincin progres",
+  "miniQuickRating": "Penilaian cepat",
   "playerControlStyle": "Gaya kontrol",
   "playerCircles": "Lingkaran",
   "playerBar": "Bilah terpadu",

@@ -1,4 +1,8 @@
 {
+  "miniPlayerStyle": "Mini oynatıcı stili",
+  "miniFloatingCard": "Yüzen kart",
+  "miniProgressRing": "İlerleme halkası",
+  "miniQuickRating": "Hızlı puanlama",
   "playerControlStyle": "Kontrol stili",
   "playerCircles": "Daireler",
   "playerBar": "Birleşik çubuk",

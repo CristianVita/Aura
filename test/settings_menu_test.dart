@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:aura/audio_features.dart';
 import 'package:aura/main.dart';
+import 'package:aura/player_controls.dart';
 import 'package:aura/playback_settings_controller.dart';
 import 'package:aura/saved_music.dart';
 import 'package:flutter/foundation.dart';
@@ -24,6 +26,17 @@ class _Player extends Fake implements AudioPlayer {
 }
 
 void main() {
+  test('legacy and unknown control styles default to circles', () {
+    for (final value in [
+      <String, dynamic>{},
+      {'playerControlStyle': 'future'},
+    ]) {
+      expect(
+        AudioFeatures.fromJson(value).playerControlStyle,
+        PlayerControlStyle.circles,
+      );
+    }
+  });
   testWidgets(
     'settings retain nested navigation and collapse sections on a narrow screen',
     (tester) async {
@@ -31,8 +44,11 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      final saved = SavedMusicStore(MemorySavedMusicStorage());
+      final storage = MemorySavedMusicStorage();
+      final saved = SavedMusicStore(storage);
       await saved.load();
+      await saved.setRating('track-a', 4.5);
+      await saved.setRating('track-b', 5);
       final controls = PlaybackSettingsController(
         player: _Player(),
         store: saved,
@@ -75,6 +91,32 @@ void main() {
       await tester.ensureVisible(find.text('Ecran de redare'));
       await tester.tap(find.text('Ecran de redare'));
       await tester.pumpAndSettle();
+      expect(find.text('Cercuri'), findsOneWidget);
+      await tester.tap(find.text('Stilul comenzilor'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PlayerControls), findsNWidgets(3));
+      for (final style in [
+        PlayerControlStyle.bar,
+        PlayerControlStyle.circles,
+        PlayerControlStyle.singleRow,
+      ]) {
+        final preview = find.byWidgetPredicate(
+          (w) => w is PlayerStylePreview && w.style == style,
+        );
+        await tester.ensureVisible(preview);
+        await tester.pumpAndSettle();
+        await tester.tap(preview);
+        await tester.pumpAndSettle();
+        expect(tester.widget<PlayerStylePreview>(preview).selected, isTrue);
+        expect(saved.data.audioFeatures.playerControlStyle, style);
+        expect(saved.data.audioFeatures.showPlayerRating, isTrue);
+        final reloaded = SavedMusicData.decode(storage.value!);
+        expect(reloaded.audioFeatures.playerControlStyle, style);
+        expect(reloaded.ratings, {'track-a': 4.5, 'track-b': 5});
+      }
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Un singur rând'), findsOneWidget);
       expect(find.text('Ratingul pieselor'), findsOneWidget);
       expect(find.text('Mari'), findsOneWidget);
       final volumeToggle = find.widgetWithText(
@@ -141,6 +183,7 @@ void main() {
       expect(restored.showPlayerTrackInfo, isFalse);
       expect(restored.showPlayerLyrics, isFalse);
       expect(restored.showPlayerRating, isFalse);
+      expect(restored.playerControlStyle, PlayerControlStyle.singleRow);
       await tester.pageBack();
       await tester.pumpAndSettle();
       final advancedInterface = find.text('Setări avansate de interfață');

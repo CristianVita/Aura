@@ -1,4 +1,8 @@
 {
+  "playerControlStyle": "Stile dei controlli",
+  "playerCircles": "Cerchi",
+  "playerBar": "Barra unificata",
+  "playerSingleRow": "Riga singola",
   "metadataConnectAcoustId": "Collega il tuo account AcoustID",
   "metadataAcoustIdKey": "Chiave dell’account AcoustID",
   "metadataFindInformation": "Trova informazioni sul brano",

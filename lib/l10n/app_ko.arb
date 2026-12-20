@@ -1,4 +1,8 @@
 {
+  "playerControlStyle": "재생 버튼 스타일",
+  "playerCircles": "원형",
+  "playerBar": "통합 바",
+  "playerSingleRow": "한 줄",
   "metadataConnectAcoustId": "AcoustID 계정 연결",
   "metadataAcoustIdKey": "AcoustID 계정 키",
   "metadataFindInformation": "곡 정보 찾기",

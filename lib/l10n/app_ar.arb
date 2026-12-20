@@ -1,4 +1,8 @@
 {
+  "playerControlStyle": "نمط عناصر التحكم",
+  "playerCircles": "دوائر",
+  "playerBar": "شريط موحّد",
+  "playerSingleRow": "صف واحد",
   "metadataConnectAcoustId": "ربط حساب AcoustID",
   "metadataAcoustIdKey": "مفتاح حساب AcoustID",
   "metadataFindInformation": "العثور على معلومات المقطع",

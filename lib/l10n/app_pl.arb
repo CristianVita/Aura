@@ -1,4 +1,8 @@
 {
+  "playerControlStyle": "Styl sterowania",
+  "playerCircles": "Koła",
+  "playerBar": "Wspólny pasek",
+  "playerSingleRow": "Jeden rząd",
   "metadataConnectAcoustId": "Połącz konto AcoustID",
   "metadataAcoustIdKey": "Klucz konta AcoustID",
   "metadataFindInformation": "Znajdź informacje o utworze",

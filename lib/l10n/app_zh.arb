@@ -1,4 +1,8 @@
 {
+  "playerControlStyle": "控制样式",
+  "playerCircles": "圆形",
+  "playerBar": "一体式控制栏",
+  "playerSingleRow": "单行",
   "metadataConnectAcoustId": "连接 AcoustID 帐号",
   "metadataAcoustIdKey": "AcoustID 帐号密钥",
   "metadataFindInformation": "查找歌曲信息",

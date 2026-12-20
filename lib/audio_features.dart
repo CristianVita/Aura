@@ -1,5 +1,7 @@
 import 'replay_gain.dart';
 
+enum PlayerControlStyle { circles, bar, singleRow }
+
 class AudioFeatures {
   const AudioFeatures({
     this.crossfadeSeconds = 0,
@@ -19,6 +21,7 @@ class AudioFeatures {
     this.showPlayerTrackInfo = true,
     this.showPlayerLyrics = true,
     this.showPlayerRating = true,
+    this.playerControlStyle = PlayerControlStyle.circles,
     this.showMiniPrevious = false,
     this.showMiniFavorite = true,
     this.showMiniNext = true,
@@ -34,6 +37,7 @@ class AudioFeatures {
   final bool showPlayerTrackInfo;
   final bool showPlayerLyrics;
   final bool showPlayerRating;
+  final PlayerControlStyle playerControlStyle;
   final bool showMiniPrevious, showMiniFavorite, showMiniNext;
   final bool miniSwipeToSkip;
   final bool showMiniProgress, restoreQueueOnLaunch;
@@ -62,6 +66,7 @@ class AudioFeatures {
     bool? showPlayerTrackInfo,
     bool? showPlayerLyrics,
     bool? showPlayerRating,
+    PlayerControlStyle? playerControlStyle,
     bool? showMiniPrevious,
     bool? showMiniFavorite,
     bool? showMiniNext,
@@ -86,6 +91,7 @@ class AudioFeatures {
     showPlayerTrackInfo: showPlayerTrackInfo ?? this.showPlayerTrackInfo,
     showPlayerLyrics: showPlayerLyrics ?? this.showPlayerLyrics,
     showPlayerRating: showPlayerRating ?? this.showPlayerRating,
+    playerControlStyle: playerControlStyle ?? this.playerControlStyle,
     showMiniPrevious: showMiniPrevious ?? this.showMiniPrevious,
     showMiniFavorite: showMiniFavorite ?? this.showMiniFavorite,
     showMiniNext: showMiniNext ?? this.showMiniNext,
@@ -111,6 +117,7 @@ class AudioFeatures {
     'showPlayerTrackInfo': showPlayerTrackInfo,
     'showPlayerLyrics': showPlayerLyrics,
     'showPlayerRating': showPlayerRating,
+    'playerControlStyle': playerControlStyle.name,
     'showMiniPrevious': showMiniPrevious,
     'showMiniFavorite': showMiniFavorite,
     'showMiniNext': showMiniNext,
@@ -161,6 +168,10 @@ class AudioFeatures {
       showPlayerTrackInfo: value['showPlayerTrackInfo'] as bool? ?? true,
       showPlayerLyrics: value['showPlayerLyrics'] as bool? ?? true,
       showPlayerRating: value['showPlayerRating'] as bool? ?? true,
+      playerControlStyle: PlayerControlStyle.values.firstWhere(
+        (style) => style.name == value['playerControlStyle'],
+        orElse: () => PlayerControlStyle.circles,
+      ),
       showMiniPrevious: value['showMiniPrevious'] as bool? ?? false,
       showMiniFavorite: value['showMiniFavorite'] as bool? ?? true,
       showMiniNext: value['showMiniNext'] as bool? ?? true,

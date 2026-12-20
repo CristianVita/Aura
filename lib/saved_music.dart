@@ -555,6 +555,7 @@ class SavedMusicStore extends ChangeNotifier {
   );
 
   Future<void> setExpandedPlayerDisplay({
+    PlayerControlStyle? style,
     bool? volume,
     bool? favorite,
     bool? trackInfo,
@@ -568,6 +569,7 @@ class SavedMusicStore extends ChangeNotifier {
         showPlayerTrackInfo: trackInfo,
         showPlayerLyrics: lyrics,
         showPlayerRating: rating,
+        playerControlStyle: style,
       ),
     ),
   );

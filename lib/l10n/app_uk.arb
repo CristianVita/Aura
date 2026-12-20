@@ -1,4 +1,8 @@
 {
+  "playerControlStyle": "Стиль керування",
+  "playerCircles": "Кола",
+  "playerBar": "Єдина панель",
+  "playerSingleRow": "Один рядок",
   "metadataConnectAcoustId": "Підключити обліковий запис AcoustID",
   "metadataAcoustIdKey": "Ключ облікового запису AcoustID",
   "metadataFindInformation": "Знайти відомості про трек",

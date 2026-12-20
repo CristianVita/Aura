@@ -1,4 +1,8 @@
 {
+  "playerControlStyle": "Kiểu điều khiển",
+  "playerCircles": "Hình tròn",
+  "playerBar": "Thanh hợp nhất",
+  "playerSingleRow": "Một hàng",
   "metadataConnectAcoustId": "Kết nối tài khoản AcoustID",
   "metadataAcoustIdKey": "Khóa tài khoản AcoustID",
   "metadataFindInformation": "Tìm thông tin bài hát",

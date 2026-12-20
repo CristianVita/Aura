@@ -11,6 +11,7 @@ class PlayerSkipButton extends StatelessWidget {
     required this.onSkip,
     this.iconSize = 24,
     this.color,
+    this.style,
   });
 
   final bool next;
@@ -18,9 +19,11 @@ class PlayerSkipButton extends StatelessWidget {
   final Future<void> Function(bool next) onSkip;
   final double iconSize;
   final Color? color;
+  final ButtonStyle? style;
 
   @override
   Widget build(BuildContext context) => IconButton(
+    style: style,
     tooltip: next
         ? context.appStrings.uiNextTrack
         : context.appStrings.uiPreviousTrack,

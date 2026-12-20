@@ -1,4 +1,8 @@
 {
+  "playerControlStyle": "Bedieningsstijl",
+  "playerCircles": "Cirkels",
+  "playerBar": "Eén balk",
+  "playerSingleRow": "Eén rij",
   "metadataConnectAcoustId": "AcoustID-account koppelen",
   "metadataAcoustIdKey": "AcoustID-accountsleutel",
   "metadataFindInformation": "Nummerinformatie zoeken",

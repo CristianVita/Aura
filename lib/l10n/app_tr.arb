@@ -1,4 +1,8 @@
 {
+  "playerControlStyle": "Kontrol stili",
+  "playerCircles": "Daireler",
+  "playerBar": "Birleşik çubuk",
+  "playerSingleRow": "Tek sıra",
   "metadataConnectAcoustId": "AcoustID hesabını bağla",
   "metadataAcoustIdKey": "AcoustID hesap anahtarı",
   "metadataFindInformation": "Parça bilgilerini bul",

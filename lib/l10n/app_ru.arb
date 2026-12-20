@@ -1,4 +1,8 @@
 {
+  "playerControlStyle": "Стиль управления",
+  "playerCircles": "Круги",
+  "playerBar": "Единая панель",
+  "playerSingleRow": "В одну строку",
   "metadataConnectAcoustId": "Подключить аккаунт AcoustID",
   "metadataAcoustIdKey": "Ключ аккаунта AcoustID",
   "metadataFindInformation": "Найти сведения о треке",

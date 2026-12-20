@@ -69,6 +69,25 @@ Future<void> _settingsPage(
   ),
 );
 
+List<Widget> _playerStyleChoices(BuildContext context) {
+  final store = SavedMusicScope.of(context);
+  final current = store.data.audioFeatures.playerControlStyle;
+  return [
+    for (final style in PlayerControlStyle.values)
+      PlayerStylePreview(
+        style: style,
+        selected: current == style,
+        onTap: () {
+          if (current == style) return;
+          saveMusicAction(
+            context,
+            () => store.setExpandedPlayerDisplay(style: style),
+          );
+        },
+      ),
+  ];
+}
+
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
     super.key,
@@ -257,6 +276,20 @@ class SettingsScreen extends StatelessWidget {
                             _SettingsGroup(
                               title: strings.uiMediaControls,
                               children: [
+                                _SettingsRow(
+                                  icon: Icons.tune_rounded,
+                                  title: strings.playerControlStyle,
+                                  subtitle: features.playerControlStyle.label(
+                                    context,
+                                  ),
+                                  onTap: !saved.ready
+                                      ? null
+                                      : () => _settingsPage(
+                                          context,
+                                          strings.playerControlStyle,
+                                          _playerStyleChoices,
+                                        ),
+                                ),
                                 toggle(
                                   strings.landingFavorites,
                                   features.showPlayerFavorite,

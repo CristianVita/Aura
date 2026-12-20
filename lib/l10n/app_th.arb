@@ -1,4 +1,8 @@
 {
+  "playerControlStyle": "รูปแบบปุ่มควบคุม",
+  "playerCircles": "วงกลม",
+  "playerBar": "แถบเดียว",
+  "playerSingleRow": "แถวเดียว",
   "metadataConnectAcoustId": "เชื่อมต่อบัญชี AcoustID",
   "metadataAcoustIdKey": "คีย์บัญชี AcoustID",
   "metadataFindInformation": "ค้นหาข้อมูลเพลง",

@@ -1,4 +1,8 @@
 {
+  "playerControlStyle": "Gaya kontrol",
+  "playerCircles": "Lingkaran",
+  "playerBar": "Bilah terpadu",
+  "playerSingleRow": "Satu baris",
   "metadataConnectAcoustId": "Hubungkan akun AcoustID",
   "metadataAcoustIdKey": "Kunci akun AcoustID",
   "metadataFindInformation": "Temukan informasi trek",

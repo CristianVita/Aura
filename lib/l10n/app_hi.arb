@@ -1,4 +1,8 @@
 {
+  "playerControlStyle": "कंट्रोल की शैली",
+  "playerCircles": "गोले",
+  "playerBar": "एकीकृत बार",
+  "playerSingleRow": "एक पंक्ति",
   "metadataConnectAcoustId": "AcoustID खाता कनेक्ट करें",
   "metadataAcoustIdKey": "AcoustID खाते की कुंजी",
   "metadataFindInformation": "ट्रैक की जानकारी खोजें",

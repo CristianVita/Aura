@@ -40,6 +40,7 @@ import 'saved_music.dart';
 import 'saved_music_ui.dart';
 import 'search_history.dart';
 import 'playback_queue.dart';
+import 'player_controls.dart';
 import 'player_skip_button.dart';
 import 'mini_player_swipe.dart';
 import 'player_quick_actions.dart';
@@ -2594,53 +2595,22 @@ class _NowPlayingSheet extends StatelessWidget {
                     TrackRating(key: ValueKey(track.uri), uri: track.uri),
                   ],
                   const SizedBox(height: 14),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      PlayerSkipButton(
-                        next: false,
-                        enabled: player.hasPrevious,
+                  StreamBuilder<PlayerState>(
+                    stream: player.playerStateStream,
+                    initialData: player.playerState,
+                    builder: (context, snapshot) {
+                      final state = snapshot.data!;
+                      return PlaybackOptions(
+                        player: player,
+                        style: features.playerControlStyle,
+                        playing:
+                            state.playing &&
+                            state.processingState != ProcessingState.completed,
+                        onToggle: () => _togglePlayback(context, player),
                         onSkip: _audioRuntime.skip,
-                        iconSize: 36,
-                      ),
-                      const SizedBox(width: 20),
-                      StreamBuilder<PlayerState>(
-                        stream: player.playerStateStream,
-                        builder: (context, snapshot) {
-                          final isPlaying =
-                              (snapshot.data?.playing ?? false) &&
-                              snapshot.data?.processingState !=
-                                  ProcessingState.completed;
-                          return IconButton.filled(
-                            tooltip: isPlaying
-                                ? context.appStrings.uiPause
-                                : context.appStrings.previewButton,
-                            onPressed: () => _togglePlayback(context, player),
-                            iconSize: 34,
-                            style: IconButton.styleFrom(
-                              backgroundColor: context.auraAccent,
-                              foregroundColor: context.auraOnAccent,
-                              minimumSize: const Size(68, 68),
-                            ),
-                            icon: Icon(
-                              isPlaying
-                                  ? Icons.pause_rounded
-                                  : Icons.play_arrow_rounded,
-                            ),
-                          );
-                        },
-                      ),
-                      const SizedBox(width: 20),
-                      PlayerSkipButton(
-                        next: true,
-                        enabled: player.hasNext,
-                        onSkip: _audioRuntime.skip,
-                        iconSize: 36,
-                      ),
-                    ],
+                      );
+                    },
                   ),
-                  const SizedBox(height: 18),
-                  PlaybackOptions(player: player),
                   if (features.showPlayerVolume)
                     _PlayerVolumeControl(controls: controls),
                   _PlaybackQuickSettings(controls: controls),

@@ -1,3 +1,4 @@
+import 'package:aura/audio_features.dart';
 import 'package:aura/playback_queue.dart';
 import 'package:aura/player_quick_actions.dart';
 import 'package:flutter/material.dart';
@@ -13,6 +14,10 @@ class _QueuePlayer extends Fake implements AudioPlayer {
     loopMode: LoopMode.off,
   );
   LoopMode? requestedLoop;
+  @override
+  bool get hasPrevious => false;
+  @override
+  bool get hasNext => true;
   @override
   SequenceState get sequenceState => state;
   @override
@@ -69,20 +74,48 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('queue button shows its count and repeat keeps its action', (
-    tester,
-  ) async {
-    final player = _QueuePlayer();
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(body: PlaybackOptions(player: player)),
-      ),
-    );
-    expect(find.byTooltip('Coada · 1'), findsOneWidget);
-    expect(find.byIcon(Icons.queue_music_rounded), findsOneWidget);
-    await tester.tap(find.byTooltip('Repeat oprit'));
-    await tester.pump();
-    expect(player.requestedLoop, LoopMode.all);
-    expect(tester.takeException(), isNull);
-  });
+  for (final style in PlayerControlStyle.values) {
+    testWidgets('$style preserves playback actions on a narrow screen', (
+      tester,
+    ) async {
+      final player = _QueuePlayer();
+      var toggled = false;
+      bool? skipped;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 248,
+              child: PlaybackOptions(
+                player: player,
+                style: style,
+                playing: true,
+                onToggle: () => toggled = true,
+                onSkip: (next) async {
+                  skipped = next;
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byIcon(Icons.pause_rounded));
+      expect(toggled, isTrue);
+      await tester.tap(find.byIcon(Icons.skip_previous_rounded));
+      expect(skipped, isNull);
+      await tester.tap(find.byIcon(Icons.skip_next_rounded));
+      expect(skipped, isTrue);
+      expect(
+        style == PlayerControlStyle.singleRow
+            ? find.text('Coada · 1')
+            : find.byTooltip('Coada · 1'),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.queue_music_rounded), findsOneWidget);
+      await tester.tap(find.byTooltip('Repeat oprit'));
+      await tester.pump();
+      expect(player.requestedLoop, LoopMode.all);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

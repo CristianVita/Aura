@@ -1,4 +1,8 @@
 {
+  "playerControlStyle": "Stil der Steuerelemente",
+  "playerCircles": "Kreise",
+  "playerBar": "Durchgehende Leiste",
+  "playerSingleRow": "Eine Zeile",
   "metadataConnectAcoustId": "AcoustID-Konto verbinden",
   "metadataAcoustIdKey": "AcoustID-Kontoschlüssel",
   "metadataFindInformation": "Titelinformationen finden",

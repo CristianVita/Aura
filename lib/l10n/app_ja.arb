@@ -1,4 +1,8 @@
 {
+  "playerControlStyle": "操作ボタンのスタイル",
+  "playerCircles": "円形",
+  "playerBar": "一体型バー",
+  "playerSingleRow": "横一列",
   "metadataConnectAcoustId": "AcoustID アカウントを連携",
   "metadataAcoustIdKey": "AcoustID アカウントキー",
   "metadataFindInformation": "曲の情報を探す",

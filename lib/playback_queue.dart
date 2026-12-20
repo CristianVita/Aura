@@ -6,13 +6,26 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 
-import 'audio_track.dart';
+import 'audio_features.dart';
 import 'audio_sources.dart';
+import 'audio_track.dart';
+import 'player_controls.dart';
 import 'saved_music.dart';
 import 'track_artwork.dart';
 
 class PlaybackOptions extends StatefulWidget {
-  const PlaybackOptions({super.key, required this.player});
+  const PlaybackOptions({
+    super.key,
+    required this.player,
+    required this.style,
+    required this.playing,
+    required this.onToggle,
+    required this.onSkip,
+  });
+  final PlayerControlStyle style;
+  final bool playing;
+  final VoidCallback onToggle;
+  final Future<void> Function(bool) onSkip;
   final AudioPlayer player;
 
   @override
@@ -42,71 +55,38 @@ class _PlaybackOptionsState extends State<PlaybackOptions> {
       initialData: player.sequenceState,
       builder: (context, snapshot) {
         final state = snapshot.data!;
-        final repeatLabel = switch (state.loopMode) {
-          LoopMode.off => context.appStrings.uiRepeatOff,
-          LoopMode.all => context.appStrings.uiRepeatEntireQueue,
-          LoopMode.one => context.appStrings.uiRepeatCurrentTrack,
-        };
-        return Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            IconButton.filledTonal(
-              tooltip: state.shuffleModeEnabled
-                  ? context.appStrings.uiShuffleOn
-                  : context.appStrings.uiShuffleOff,
-              isSelected: state.shuffleModeEnabled,
-              selectedIcon: Icon(
-                Icons.shuffle_rounded,
-                color: context.auraAccent,
-              ),
-              icon: const Icon(Icons.shuffle_rounded),
-              onPressed: _busy
-                  ? null
-                  : () => _change(() async {
-                      final enabled = !player.shuffleModeEnabled;
-                      if (enabled) await player.shuffle();
-                      await player.setShuffleModeEnabled(enabled);
-                    }),
-            ),
-            const SizedBox(width: 16),
-            IconButton.filledTonal(
-              tooltip: context.appStrings.queueCount(state.sequence.length),
-              icon: Badge.count(
-                count: state.sequence.length,
-                maxCount: 99,
-                backgroundColor: Theme.of(context).colorScheme.primary,
-                textColor: Theme.of(context).colorScheme.onPrimary,
-                child: const Icon(Icons.queue_music_rounded),
-              ),
-              onPressed: () => showModalBottomSheet<void>(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: context.auraSurface,
-                builder: (_) => PlaybackQueueSheet(player: player),
-              ),
-            ),
-            const SizedBox(width: 16),
-            IconButton.filledTonal(
-              tooltip: repeatLabel,
-              icon: Icon(
-                state.loopMode == LoopMode.one
-                    ? Icons.repeat_one_rounded
-                    : Icons.repeat_rounded,
-                color: state.loopMode == LoopMode.off
-                    ? null
-                    : context.auraAccent,
-              ),
-              onPressed: _busy
-                  ? null
-                  : () => _change(
-                      () => player.setLoopMode(switch (player.loopMode) {
-                        LoopMode.off => LoopMode.all,
-                        LoopMode.all => LoopMode.one,
-                        LoopMode.one => LoopMode.off,
-                      }),
-                    ),
-            ),
-          ],
+        return PlayerControls(
+          style: widget.style,
+          playing: widget.playing,
+          hasPrevious: player.hasPrevious,
+          hasNext: player.hasNext,
+          onSkip: widget.onSkip,
+          onToggle: widget.onToggle,
+          shuffle: state.shuffleModeEnabled,
+          loop: state.loopMode,
+          count: state.sequence.length,
+          onShuffle: _busy
+              ? null
+              : () => _change(() async {
+                  final enabled = !player.shuffleModeEnabled;
+                  if (enabled) await player.shuffle();
+                  await player.setShuffleModeEnabled(enabled);
+                }),
+          onQueue: () => showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor: context.auraSurface,
+            builder: (_) => PlaybackQueueSheet(player: player),
+          ),
+          onRepeat: _busy
+              ? null
+              : () => _change(
+                  () => player.setLoopMode(switch (player.loopMode) {
+                    LoopMode.off => LoopMode.all,
+                    LoopMode.all => LoopMode.one,
+                    LoopMode.one => LoopMode.off,
+                  }),
+                ),
         );
       },
     );

@@ -1,4 +1,8 @@
 {
+  "playerControlStyle": "Stilul comenzilor",
+  "playerCircles": "Cercuri",
+  "playerBar": "Bară unitară",
+  "playerSingleRow": "Un singur rând",
   "metadataConnectAcoustId": "Conectează contul AcoustID",
   "metadataAcoustIdKey": "Cheia contului AcoustID",
   "metadataFindInformation": "Găsește informații despre piesă",

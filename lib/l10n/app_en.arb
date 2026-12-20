@@ -1,4 +1,8 @@
 {
+  "playerControlStyle": "Control style",
+  "playerCircles": "Circles",
+  "playerBar": "Unified bar",
+  "playerSingleRow": "Single row",
   "metadataConnectAcoustId": "Connect your AcoustID account",
   "metadataAcoustIdKey": "AcoustID account key",
   "metadataFindInformation": "Find track information",

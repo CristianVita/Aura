@@ -5,6 +5,7 @@ This checklist tracks source progress on `main`. Installable versions are listed
 ## Implemented
 
 - [x] Load Android library snapshots directly, with the original reader as a recovery path. [Performance measurements](docs/library-performance.md)
+- [x] Preview and save an expanded player control style (Circles, Unified bar or Single row) while keeping five-star ratings.
 - [x] Configure Favorites, Track information, Lyrics and ratings in the expanded player. Existing controls are visible by default.
 - [x] Undo offline deletion from the track menu. The eight-second window precedes file and queue changes.
 - [x] Search offline downloads by title, artist or album. Sort by title, artist, album or size and keep the selected order across visits.

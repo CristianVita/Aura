@@ -1,4 +1,8 @@
 {
+  "playerControlStyle": "Estilo de los controles",
+  "playerCircles": "Círculos",
+  "playerBar": "Barra unificada",
+  "playerSingleRow": "Una sola fila",
   "metadataConnectAcoustId": "Conectar cuenta de AcoustID",
   "metadataAcoustIdKey": "Clave de la cuenta de AcoustID",
   "metadataFindInformation": "Buscar información de la pista",

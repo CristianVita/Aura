@@ -7,6 +7,33 @@
   "playerCircles": "Cercuri",
   "playerBar": "Bară unitară",
   "playerSingleRow": "Un singur rând",
+  "playOnlyDisc": "Redă doar discul {number}",
+  "@playOnlyDisc": {"placeholders": {"number": {"type": "String"}}},
+  "albumDiscHeading": "Discul {number}",
+  "@albumDiscHeading": {"placeholders": {"number": {"type": "String"}}},
+  "albumUnnumberedTracks": "Piese fără număr",
+  "trackSortAlbumOrder": "Disc și numărul piesei",
+  "metadataEditInformation": "Editează informațiile piesei",
+  "metadataMoreInformation": "Mai multe informații",
+  "metadataAlbumArtist": "Artistul albumului",
+  "metadataTrackNumber": "Numărul piesei",
+  "metadataDiscNumber": "Numărul discului",
+  "metadataLocalEditNotice": "Modificările se aplică doar în Aura. Un câmp gol folosește valoarea originală.",
+  "metadataNumberRange": "Introdu un număr între 1 și 9999.",
+  "metadataOriginalValue": "Original · {value}",
+  "metadataAuraValue": "Salvat în Aura · {value}",
+  "metadataMissingValue": "Nespecificat",
+  "metadataRestoreOriginal": "Revino la original",
+  "@metadataOriginalValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "@metadataAuraValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
   "metadataConnectAcoustId": "Conectează contul AcoustID",
   "metadataAcoustIdKey": "Cheia contului AcoustID",
   "metadataFindInformation": "Găsește informații despre piesă",
@@ -118,6 +145,17 @@
   "playbackCacheTitle": "Cache automat pentru redare",
   "playbackCacheDescription": "Salvează separat piesele Navidrome primite complet în timpul redării, până la 2 GB de audio. Copiile cele mai vechi sunt eliminate automat. Salturile sau întreruperile pot împiedica salvarea; descărcările manuale rămân separate. Folosește conexiunea redării, inclusiv date mobile. Schimbarea se aplică după reîncărcarea cozii. Dezactivarea oprește folosirea cache-ului, dar nu șterge copiile.",
   "offlineMediaTracks": "Piese descărcate",
+  "playOfflineAlbum": "Redă albumul offline",
+  "offlineLastCheck": "Ultima verificare completă",
+  "offlineQuickCheck": "Verificare rapidă",
+  "offlineCheckNew": "Verifică fișierele noi sau modificate",
+  "offlineNoChanges": "Nu sunt fișiere noi sau modificate",
+  "offlineCheckChanged": "Descărcările s-au schimbat de la ultima verificare.",
+  "offlineCheckAll": "Verifică toate descărcările",
+  "offlineCheckOk": "Toate fișierele sunt în regulă",
+  "offlineReviewTracks": "Vezi piesele",
+  "offlineUnavailableCopies": "Copii offline indisponibile",
+  "offlineGroupAlbums": "Grupează după album",
   "offlineMediaSize": "Dimensiunea audio",
   "offlineMediaDescription": "Numără fișierele audio înregistrate cu dimensiunea așteptată. Coperțile și fișierele temporare nu sunt incluse. Integritatea este verificată înainte de redare.",
   "offlineMediaManage": "Gestionează fișierele offline",
@@ -487,6 +525,10 @@
   "uiRepeatCurrentTrack": "Repetă piesa curentă",
   "uiShuffleOn": "Shuffle activ",
   "uiShuffleOff": "Shuffle oprit",
+  "queueSearchHint": "Titlu sau artist",
+  "previousQueueMatch": "Rezultatul anterior",
+  "nextQueueMatch": "Rezultatul următor",
+  "returnToCurrentTrack": "Înapoi la piesa curentă",
   "uiCloseQueue": "Închide coada",
   "uiShuffledOrderTurnOffShuffleToReorder": "Ordine amestecată. Oprește shuffle pentru a reordona.",
   "uiDragTheHandleToChangeTheOrder": "Trage de mâner pentru a schimba ordinea.",
@@ -800,6 +842,25 @@
       }
     }
   },
+  "albumMinutesLeft": "{count} min rămase",
+  "@albumMinutesLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumSecondsLeft": "{count, plural, =1{1 s rămasă} other{{count} s rămase}}",
+  "@albumSecondsLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumProgressLabel": "Piesa {position} din {total}",
+  "@albumProgressLabel": {
+    "placeholders": {
+      "position": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
   "visibleTracks": "{visible} din {total} piese vor fi afișate.",
   "@visibleTracks": {
     "placeholders": {
@@ -833,6 +894,18 @@
       "artist": {
         "type": "String"
       }
+    }
+  },
+  "queueRemoved": "Am eliminat „{title}” din coadă",
+  "@queueRemoved": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "queueRemoving": "„{title}” va ieși din coadă în 8 secunde",
+  "@queueRemoving": {
+    "placeholders": {
+      "title": { "type": "String" }
     }
   },
   "removeFromQueue": "Elimină {title} din coadă",

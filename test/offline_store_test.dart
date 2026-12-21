@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:aura/audio_track.dart';
+import 'package:aura/offline_check_report.dart';
 import 'package:aura/offline_store.dart';
 import 'package:aura/replay_gain.dart';
 import 'package:crypto/crypto.dart';
@@ -16,6 +17,10 @@ final track = AudioTrack(
   title: 'Synthetic',
   artist: 'Artist',
   album: 'Album',
+  albumId: 'album-1',
+  albumArtist: 'Album artist',
+  trackNumber: 7,
+  discNumber: 2,
   year: 1998,
   durationMs: 1000,
   uri: 'aura://navidrome/server/song',
@@ -29,6 +34,53 @@ void main() {
         dir = await Directory.systemTemp.createTemp('aura-offline-test-'),
   );
   tearDown(() async => dir.delete(recursive: true));
+  test('last check survives reopening and detects additions, replacement and file edits', () async {
+    OfflineStore makeStore() => OfflineStore(
+      directory: () async => dir,
+      open: (_) async => (
+        response: http.StreamedResponse(
+          Stream.value([1, 2, 3]),
+          200,
+          headers: {'content-type': 'audio/opus'},
+          contentLength: 3,
+        ),
+        close: () {},
+      ),
+    );
+    final store = makeStore();
+    addTearDown(store.dispose);
+    expect(await store.lastCheck(), isNull);
+    final empty = offlineIndexSignature(await store.checkIndex());
+    await store.download(track);
+    final signature = offlineIndexSignature(await store.checkIndex());
+    expect(signature, isNot(empty));
+    final report = OfflineCheckReport(
+      completed: DateTime.utc(2026, 1, 1, 10, 30),
+      total: 1,
+      unavailable: 0,
+      signature: signature,
+    );
+    await store.saveCheck(report);
+    final reopened = makeStore();
+    addTearDown(reopened.dispose);
+    expect((await reopened.lastCheck())!.encode(), report.encode());
+    expect(offlineIndexSignature(await reopened.checkIndex()), signature);
+    await reopened.redownload(track, canReplace: () => true);
+    final replaced = offlineIndexSignature(await reopened.checkIndex());
+    expect(replaced, isNot(signature));
+    final file = File.fromUri((await reopened.localUri(track.uri))!);
+    await file.setLastModified(DateTime.utc(2020));
+    expect(offlineIndexSignature(await reopened.checkIndex()), isNot(replaced));
+    await file.delete();
+    expect(offlineIndexSignature(await reopened.checkIndex()), isNot(replaced));
+    await reopened.remove(track.uri);
+    expect(offlineIndexSignature(await reopened.checkIndex()), empty);
+    expect((await reopened.lastCheck())!.encode(), report.encode());
+    expect(report.encode(), isNot(contains(track.uri)));
+    await File(join(dir.path, 'last-check.v1')).writeAsString('invalid');
+    expect(await reopened.lastCheck(), isNull);
+  });
+
   test('redownload safely replaces a copy only after validation', () async {
     var status = 200;
     var payload = [1, 2, 3];
@@ -91,7 +143,11 @@ void main() {
           );
         },
       );
-      await Future.wait([store.download(track), store.download(track)]);
+      final adjusted = track.withDisplayMetadata(
+        artist: 'Aura artist',
+        album: 'Aura album',
+      );
+      await Future.wait([store.download(adjusted), store.download(adjusted)]);
       expect(calls, 1);
       expect(closed, 1);
       final restarted = OfflineStore(
@@ -101,21 +157,37 @@ void main() {
       final path = await restarted.localUri(track.uri);
       expect(path, isNotNull);
       expect(await File.fromUri(path!).readAsBytes(), [1, 2, 3, 4]);
-      expect((await restarted.cachedTracks()).single['uri'], track.uri);
-      expect((await restarted.cachedTracks()).single['year'], 1998);
-      expect((await restarted.cachedTracks()).single['length'], 4);
-      expect(
-        AudioTrack.fromMap((await restarted.cachedTracks()).single)
-            .replayGain
-            ?.trackGain,
-        -5.2,
-      );
+      final cached = (await restarted.cachedTracks()).single;
+      expect(cached['uri'], track.uri);
+      expect(cached['artist'], 'Artist');
+      expect(cached['album'], 'Album');
+      expect(cached['albumId'], 'album-1');
+      expect(cached['albumArtist'], 'Album artist');
+      expect(cached['trackNumber'], 7);
+      expect(cached['discNumber'], 2);
+      expect(cached['year'], 1998);
+      expect(cached['length'], 4);
+      expect(AudioTrack.fromMap(cached).replayGain?.trackGain, -5.2);
       final manifests = dir.listSync().whereType<File>().where(
         (f) => f.path.endsWith('.json'),
       );
       final text = await manifests.single.readAsString();
       expect(text, isNot(contains('password')));
       expect(text, isNot(contains('https://')));
+      final legacy = (jsonDecode(text) as Map<String, dynamic>)
+        ..remove('albumId')
+        ..remove('albumArtist')
+        ..remove('trackNumber')
+        ..remove('discNumber');
+      await manifests.single.writeAsString(jsonEncode(legacy));
+      final legacyTrack = AudioTrack.fromMap(
+        (await restarted.cachedTracks()).single,
+      );
+      expect(legacyTrack.albumId, isEmpty);
+      expect(legacyTrack.albumArtist, isEmpty);
+      expect(legacyTrack.trackNumber, 0);
+      expect(legacyTrack.discNumber, 0);
+      expect(await restarted.localUri(track.uri), path);
       await restarted.remove(track.uri);
       expect(await restarted.localUri(track.uri), isNull);
       expect(await restarted.cachedTracks(), isEmpty);

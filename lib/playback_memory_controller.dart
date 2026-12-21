@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:just_audio/just_audio.dart';
 
+import 'album_progress.dart';
 import 'audio_track.dart';
 import 'audio_sources.dart';
 import 'playback_memory.dart';
@@ -52,9 +53,12 @@ class PlaybackMemoryController with WidgetsBindingObserver {
         Future<void> restore() async {
           if (_disposed || player.sequence.isNotEmpty) return;
           await player.pause();
+          final sources =
+              await (resolveSources?.call(session.tracks) ??
+                  Future.wait(session.tracks.map(sourceForTrack)));
+          if (session.albumQueue) markAlbumSources(sources);
           await player.setAudioSources(
-            await (resolveSources?.call(session.tracks) ??
-                Future.wait(session.tracks.map(sourceForTrack))),
+            sources,
             initialIndex: session.index,
             initialPosition: Duration(milliseconds: session.positionMs),
             shuffleOrder: RestoredShuffleOrder(session.order),
@@ -190,6 +194,7 @@ class PlaybackMemoryController with WidgetsBindingObserver {
       index: state.currentIndex ?? 0,
       positionMs: player.position.inMilliseconds.clamp(0, 1 << 53),
       shuffle: state.shuffleModeEnabled,
+      albumQueue: isAlbumQueue(state),
       order: state.shuffleIndices,
       loop: state.loopMode,
     );

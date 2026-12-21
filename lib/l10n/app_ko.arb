@@ -7,6 +7,33 @@
   "playerCircles": "원형",
   "playerBar": "통합 바",
   "playerSingleRow": "한 줄",
+  "playOnlyDisc": "디스크 {number}만 재생",
+  "@playOnlyDisc": {"placeholders": {"number": {"type": "String"}}},
+  "albumDiscHeading": "디스크 {number}",
+  "@albumDiscHeading": {"placeholders": {"number": {"type": "String"}}},
+  "albumUnnumberedTracks": "번호가 없는 곡",
+  "trackSortAlbumOrder": "디스크 및 트랙 번호",
+  "metadataEditInformation": "곡 정보 편집",
+  "metadataMoreInformation": "추가 정보",
+  "metadataAlbumArtist": "앨범 아티스트",
+  "metadataTrackNumber": "트랙 번호",
+  "metadataDiscNumber": "디스크 번호",
+  "metadataLocalEditNotice": "변경 사항은 Aura에만 적용됩니다. 빈 필드는 원본 값을 사용합니다.",
+  "metadataNumberRange": "1부터 9999까지의 숫자를 입력하세요.",
+  "@metadataOriginalValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "@metadataAuraValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "metadataOriginalValue": "원본 · {value}",
+  "metadataAuraValue": "Aura에 저장됨 · {value}",
+  "metadataMissingValue": "지정되지 않음",
+  "metadataRestoreOriginal": "원본으로 복원",
   "metadataConnectAcoustId": "AcoustID 계정 연결",
   "metadataAcoustIdKey": "AcoustID 계정 키",
   "metadataFindInformation": "곡 정보 찾기",
@@ -118,6 +145,17 @@
   "playbackCacheTitle": "Automatic playback cache",
   "playbackCacheDescription": "Aura는 재생 중 완전히 받은 Navidrome 트랙을 최대 2 GB 캐시합니다. 오래된 복사본은 자동 삭제됩니다. 탐색이나 중단으로 저장이 안 될 수 있습니다. 수동 다운로드는 별개입니다. 재생 연결을 사용하며 모바일 데이터가 쓰일 수 있습니다. 대기열을 다시 불러오면 변경 사항이 적용됩니다. 끄더라도 저장된 복사본은 유지됩니다.",
   "offlineMediaTracks": "다운로드한 곡",
+  "playOfflineAlbum": "앨범 오프라인 재생",
+  "offlineLastCheck": "마지막 전체 확인",
+  "offlineQuickCheck": "빠른 확인",
+  "offlineCheckNew": "새 파일 및 변경된 파일 확인",
+  "offlineNoChanges": "새 파일이나 변경된 파일이 없습니다",
+  "offlineCheckChanged": "마지막 확인 이후 다운로드가 변경되었습니다.",
+  "offlineCheckAll": "모든 다운로드 확인",
+  "offlineCheckOk": "모든 파일이 정상입니다",
+  "offlineReviewTracks": "곡 보기",
+  "offlineUnavailableCopies": "사용할 수 없는 오프라인 파일",
+  "offlineGroupAlbums": "앨범별로 그룹화",
   "offlineMediaSize": "오디오 크기",
   "offlineMediaDescription": "예상 크기와 일치하는 등록된 오디오 파일을 계산합니다. 표지와 임시 파일은 제외됩니다. 재생 전에 무결성을 확인합니다.",
   "offlineMediaManage": "오프라인 파일 관리",
@@ -487,6 +525,10 @@
   "uiRepeatCurrentTrack": "반복 현재 궤도",
   "uiShuffleOn": "관련 기사",
   "uiShuffleOff": "기타 제품",
+  "queueSearchHint": "제목 또는 아티스트",
+  "previousQueueMatch": "이전 결과",
+  "nextQueueMatch": "다음 결과",
+  "returnToCurrentTrack": "현재 곡으로 돌아가기",
   "uiCloseQueue": "닫기 큐",
   "uiShuffledOrderTurnOffShuffleToReorder": "Shuffled 순서. 주문에 shuffle를 끄십시오.",
   "uiDragTheHandleToChangeTheOrder": "순서를 바꾸는 손잡이를 드래그하십시오.",
@@ -800,6 +842,25 @@
       }
     }
   },
+  "albumMinutesLeft": "{count}분 남음",
+  "@albumMinutesLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumSecondsLeft": "{count}초 남음",
+  "@albumSecondsLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumProgressLabel": "총 {total}곡 중 {position}번째",
+  "@albumProgressLabel": {
+    "placeholders": {
+      "position": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
   "visibleTracks": "전시 {visible} 의 {total} 트랙.",
   "@visibleTracks": {
     "placeholders": {
@@ -833,6 +894,18 @@
       "artist": {
         "type": "String"
       }
+    }
+  },
+  "queueRemoved": "대기열에서 삭제됨: {title}",
+  "@queueRemoved": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "queueRemoving": "8초 후 삭제: {title}",
+  "@queueRemoving": {
+    "placeholders": {
+      "title": { "type": "String" }
     }
   },
   "removeFromQueue": "queue에서 {title} 제거",

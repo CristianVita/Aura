@@ -5,6 +5,10 @@ import 'package:flutter/foundation.dart';
 
 import 'app_strings.dart';
 import 'audio_track.dart';
+import 'offline_albums.dart';
+import 'offline_check.dart';
+import 'offline_check_report.dart';
+import 'offline_recovery.dart';
 import 'offline_storage.dart';
 import 'download_network_policy.dart';
 import 'audio_library.dart';
@@ -361,12 +365,14 @@ class OfflineDownloadsScreen extends StatefulWidget {
     super.key,
     required this.store,
     required this.onPlay,
+    this.onPlayAlbum,
     required this.removalState,
     this.delete,
     this.playerBar,
   });
   final OfflineStorage store;
   final Future<void> Function(AudioTrack, Future<Uri?> Function()) onPlay;
+  final Future<List<AudioTrack>> Function(List<AudioTrack>)? onPlayAlbum;
   final OfflineRemovalState Function(String) removalState;
   final OfflineDelete? delete;
   final Widget? playerBar;
@@ -374,36 +380,86 @@ class OfflineDownloadsScreen extends StatefulWidget {
   State<OfflineDownloadsScreen> createState() => _OfflineDownloadsScreenState();
 }
 
-typedef _OfflineCopy = ({AudioTrack track, int? bytes});
+typedef _OfflineListing = ({
+  List<OfflineCopy> copies,
+  OfflineCheckReport? report,
+  QuickCheckPreview? preview,
+  bool changed,
+});
 
-int _compareOfflineText(String a, String b) {
-  final left = a.trim().toLowerCase();
-  final right = b.trim().toLowerCase();
-  if (left.isEmpty != right.isEmpty) return left.isEmpty ? 1 : -1;
-  return left.compareTo(right);
-}
-
-class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
-  late Future<List<_OfflineCopy>> _tracks;
+class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen>
+    with WidgetsBindingObserver {
+  late Future<_OfflineListing> _tracks;
+  Timer? _refreshTimer;
   final Set<String> _pendingRemoval = {};
   final _search = TextEditingController();
   var _sessionSort = OfflineSort.title;
+  bool _sessionGrouped = false;
+  final _expanded = <OfflineAlbumKey>{};
+  OfflineAlbumKey? _loadingAlbum;
+  List<AudioTrack> _skipped = const [];
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    widget.store.addListener(_downloadsChanged);
     _refresh();
   }
 
   @override
+  void didUpdateWidget(OfflineDownloadsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.store != widget.store) {
+      oldWidget.store.removeListener(_downloadsChanged);
+      widget.store.addListener(_downloadsChanged);
+      _refresh();
+    }
+  }
+
+  void _downloadsChanged() {
+    _refreshTimer?.cancel();
+    if (!widget.store.updating) {
+      _refreshTimer = Timer(
+        const Duration(milliseconds: 250),
+        () => setState(_refresh),
+      );
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) setState(_refresh);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    widget.store.removeListener(_downloadsChanged);
+    _refreshTimer?.cancel();
     _search.dispose();
     super.dispose();
   }
 
   void _refresh() {
-    _tracks = widget.store.cachedTracks().then(
-      (rows) => [
+    _refreshTimer?.cancel();
+    _tracks = _loadListing();
+  }
+
+  Future<_OfflineListing> _loadListing() async {
+    final store = widget.store;
+    final report = await store.lastCheck();
+    final rows = await (report == null
+        ? store.cachedTracks()
+        : store.checkIndex());
+    return (
+      report: report,
+      preview: report?.revisions == null
+          ? null
+          : QuickCheckPreview(rows, report!.revisions!),
+      changed:
+          report != null && report.signature != offlineIndexSignature(rows),
+      copies: <OfflineCopy>[
         for (final row in rows)
           (
             track: AudioTrack.fromMap(row),
@@ -416,15 +472,69 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
     );
   }
 
+  Widget _lastCheck(
+    BuildContext context,
+    OfflineCheckReport report,
+    bool changed,
+  ) {
+    final strings = context.appStrings;
+    final date = context.dateTime(report.completed);
+    final result = report.total == 0
+        ? strings.offlineEmpty
+        : report.unavailable == 0
+        ? '${strings.offlineCheckOk} · ${strings.groupTracks(report.total)}'
+        : '${strings.offlineUnavailableCopies} · ${context.number(report.unavailable)} / ${context.number(report.total)}';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${strings.offlineLastCheck} · $date',
+            key: const ValueKey('offline-last-check'),
+            style: Theme.of(context).textTheme.labelMedium,
+          ),
+          Text(
+            result,
+            key: const ValueKey('offline-last-result'),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          if (report.quick case final quick?) ...[
+            Text(
+              '${strings.offlineQuickCheck} · ${context.dateTime(quick.completed)}',
+              key: const ValueKey('offline-quick-date'),
+              style: Theme.of(context).textTheme.labelMedium,
+            ),
+            Text(
+              quick.checked == 0
+                  ? strings.offlineNoChanges
+                  : quick.unavailable == 0
+                  ? '${strings.offlineCheckOk} · ${strings.groupTracks(quick.checked)}'
+                  : '${strings.offlineUnavailableCopies} · ${context.number(quick.unavailable)} / ${context.number(quick.checked)}',
+              key: const ValueKey('offline-quick-result'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+          if (changed)
+            Text(
+              strings.offlineCheckChanged,
+              key: const ValueKey('offline-check-changed'),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: Theme.of(context).colorScheme.primary),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _withSummary(
     BuildContext context,
-    List<_OfflineCopy> tracks,
+    _OfflineListing listing,
+    List<OfflineCopy> tracks,
     Widget content,
   ) {
-    final totalBytes = tracks.fold<int?>(0, (total, copy) {
-      final bytes = copy.bytes;
-      return total == null || bytes == null ? null : total + bytes;
-    });
+    final preview = listing.preview?.excluding(_pendingRemoval);
+    final totalBytes = offlineBytes(tracks);
     final count = context.appStrings.searchResultCount(tracks.length);
     final summary = totalBytes == null
         ? count
@@ -434,15 +544,135 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-          child: Text(
-            summary,
-            key: const ValueKey('offline-results-summary'),
-            style: Theme.of(context).textTheme.bodySmall,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                summary,
+                key: const ValueKey('offline-results-summary'),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              TextButton.icon(
+                key: const ValueKey('offline-check-all'),
+                onPressed: _loadingAlbum == null
+                    ? () => _checkDownloads(context)
+                    : null,
+                icon: const Icon(Icons.fact_check_outlined),
+                label: Text(context.appStrings.offlineCheckAll),
+              ),
+              if (listing.report case final report?
+                  when report.revisions != null)
+                TextButton.icon(
+                  key: const ValueKey('offline-check-quick'),
+                  onPressed: _loadingAlbum == null
+                      ? () => _checkDownloads(context, baseline: report)
+                      : null,
+                  icon: const Icon(Icons.bolt_rounded),
+                  label: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(context.appStrings.offlineCheckNew),
+                      if (preview != null)
+                        Text(
+                          [
+                            context.appStrings.groupTracks(preview.count),
+                            if (preview.bytes case final bytes?)
+                              context.fileSize(bytes),
+                          ].join(' · '),
+                          key: const ValueKey('offline-quick-preview'),
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                    ],
+                  ),
+                ),
+            ],
           ),
         ),
+        if (listing.report case final report?
+            when MediaQuery.viewInsetsOf(context).bottom == 0)
+          _lastCheck(context, report, listing.changed),
+        if (_skipped.isNotEmpty) _recoveryNotice(context),
         Expanded(child: content),
       ],
     );
+  }
+
+  Widget _recoveryNotice(BuildContext context) {
+    final strings = context.appStrings;
+    final missing = _skipped
+        .where((t) => !_pendingRemoval.contains(t.uri))
+        .toList();
+    if (missing.isEmpty) return const SizedBox.shrink();
+    return ListTile(
+      key: const ValueKey('offline-recovery-notice'),
+      leading: const Icon(Icons.warning_amber_rounded),
+      title: Text(
+        '${strings.offlineUnavailableCopies} · ${strings.groupTracks(missing.length)}',
+      ),
+      subtitle: Text(strings.offlineReviewTracks),
+      trailing: CloseButton(
+        onPressed: () => setState(() => _skipped = const []),
+      ),
+      onTap: _loadingAlbum != null
+          ? null
+          : () => _reviewMissing(context, missing),
+    );
+  }
+
+  Future<void> _checkDownloads(
+    BuildContext context, {
+    OfflineCheckReport? baseline,
+  }) async {
+    FocusScope.of(context).unfocus();
+    final saved = SavedMusicScope.maybeOf(context);
+    final result = await showDialog<List<AudioTrack>>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => OfflineCheckDialog(
+        baseline: baseline,
+        store: widget.store,
+        pendingRemoval: _pendingRemoval.contains,
+        displayTrack: (track) => saved?.data.displayTrack(track) ?? track,
+      ),
+    );
+    if (!mounted) return;
+    if (result == null) {
+      setState(_refresh);
+      return;
+    }
+    setState(() {
+      _skipped = result;
+      _refresh();
+    });
+    if (result.isNotEmpty && context.mounted) {
+      await _reviewMissing(context, result);
+    }
+  }
+
+  Future<void> _reviewMissing(
+    BuildContext context,
+    List<AudioTrack> missing,
+  ) async {
+    FocusScope.of(context).unfocus();
+    final recovered = <String>{};
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => OfflineRecoveryDialog(
+        tracks: missing,
+        store: widget.store,
+        removalState: widget.removalState,
+        onRecovered: recovered.add,
+      ),
+    );
+    if (mounted && recovered.isNotEmpty) {
+      setState(() {
+        _skipped = _skipped.where((t) => !recovered.contains(t.uri)).toList();
+        _refresh();
+      });
+    }
   }
 
   Future<void> _redownload(AudioTrack track, BuildContext itemContext) async {
@@ -475,7 +705,12 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
     String message;
     try {
       await widget.store.redownload(track, canReplace: canReplace);
-      if (mounted) setState(_refresh);
+      if (mounted) {
+        setState(() {
+          _skipped = _skipped.where((t) => t.uri != track.uri).toList();
+          _refresh();
+        });
+      }
       message = strings.offlineSaved;
     } on DownloadNetworkException {
       message = strings.offlineNetworkBlocked;
@@ -512,14 +747,16 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
       if (!mounted) return;
       if (reason == SnackBarClosedReason.timeout) {
         try {
-          if (!await _deleteDownload(
-                widget.store,
-                track.uri,
-                widget.removalState,
-                widget.delete,
-                removeFromQueue: removeFromQueue,
-              ) &&
-              mounted) {
+          final removed = await _deleteDownload(
+            widget.store,
+            track.uri,
+            widget.removalState,
+            widget.delete,
+            removeFromQueue: removeFromQueue,
+          );
+          if (removed) {
+            _skipped = _skipped.where((t) => t.uri != track.uri).toList();
+          } else if (mounted) {
             messenger.showSnackBar(
               SnackBar(content: Text(strings.offlineInQueue)),
             );
@@ -541,10 +778,90 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
     });
   }
 
+  Future<void> _playAlbum(BuildContext context, OfflineAlbum album) async {
+    if (_loadingAlbum != null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final strings = context.appStrings;
+    setState(() => _loadingAlbum = album.key);
+    try {
+      final tracks = album.playbackTracks();
+      final skipped = await widget.onPlayAlbum!(tracks);
+      if (mounted) setState(() => _skipped = skipped);
+    } catch (_) {
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(strings.uiPlaybackIsUnavailable)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loadingAlbum = null);
+    }
+  }
+
+  Widget _albumHeader(BuildContext context, OfflineAlbum album) {
+    final strings = context.appStrings;
+    final expanded = _expanded.contains(album.key);
+    final details = [
+      if (album.artist.isNotEmpty) album.artist,
+      if (album.source.isNotEmpty) album.source,
+    ].join(' · ');
+    final summary = [
+      strings.groupTracks(album.copies.length),
+      if (album.bytes case final bytes?) context.fileSize(bytes),
+    ].join(' · ');
+    return Semantics(
+      key: ValueKey(album.key),
+      expanded: expanded,
+      child: ListTile(
+        leading: const Icon(Icons.album_outlined),
+        title: Text(
+          album.title.isEmpty ? strings.uiUnknownAlbum : album.title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (details.isNotEmpty)
+              Text(details, maxLines: 2, overflow: TextOverflow.ellipsis),
+            Text(
+              summary,
+              style: TextStyle(color: Theme.of(context).colorScheme.primary),
+            ),
+          ],
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (widget.onPlayAlbum != null)
+              IconButton(
+                tooltip: strings.playOfflineAlbum,
+                onPressed: _loadingAlbum != null
+                    ? null
+                    : () => _playAlbum(context, album),
+                icon: _loadingAlbum == album.key
+                    ? const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.play_arrow_rounded),
+              ),
+            Icon(expanded ? Icons.expand_less : Icons.expand_more),
+          ],
+        ),
+        onTap: () => setState(() {
+          if (!_expanded.add(album.key)) _expanded.remove(album.key);
+        }),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final saved = SavedMusicScope.maybeOf(context);
     final sort = saved?.data.libraryPages.offlineSort ?? _sessionSort;
+    final grouped =
+        saved?.data.libraryPages.groupOfflineAlbums ?? _sessionGrouped;
     final strings = context.appStrings;
     String sortLabel(OfflineSort value) => switch (value) {
       OfflineSort.title => strings.uiTitle,
@@ -557,6 +874,27 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
         appBar: AppBar(
           title: Text(strings.uiOfflineFiles),
           actions: [
+            IconButton(
+              key: const ValueKey('offline-group-albums'),
+              tooltip: strings.offlineGroupAlbums,
+              isSelected: grouped,
+              icon: const Icon(Icons.album_outlined),
+              selectedIcon: const Icon(Icons.album_rounded),
+              onPressed: !(saved?.ready ?? true)
+                  ? null
+                  : () {
+                      if (saved == null) {
+                        setState(() => _sessionGrouped = !grouped);
+                      } else {
+                        unawaited(
+                          saveMusicAction(
+                            context,
+                            () => saved.setGroupOfflineAlbums(!grouped),
+                          ),
+                        );
+                      }
+                    },
+            ),
             PopupMenuButton<OfflineSort>(
               key: const ValueKey('offline-sort'),
               icon: const Icon(Icons.sort_rounded),
@@ -609,7 +947,7 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
         bottomNavigationBar: widget.playerBar == null
             ? null
             : SafeArea(top: false, child: widget.playerBar!),
-        body: FutureBuilder<List<_OfflineCopy>>(
+        body: FutureBuilder<_OfflineListing>(
           future: _tracks,
           builder: (context, snapshot) {
             if (snapshot.connectionState != ConnectionState.done) {
@@ -618,14 +956,16 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
             if (snapshot.hasError) {
               return Center(child: Text(context.appStrings.offlineError));
             }
-            final downloads = (snapshot.data ?? [])
+            final listing = snapshot.requireData;
+            final downloads = listing.copies
                 .where((copy) => !_pendingRemoval.contains(copy.track.uri))
                 .map(
                   (copy) => (
                     track: saved?.data.displayTrack(copy.track) ?? copy.track,
                     bytes: copy.bytes,
                   ),
-                );
+                )
+                .toList();
             final query = _search.text.trim().toLowerCase();
             final tracks = downloads.where((copy) {
               final track = copy.track;
@@ -637,6 +977,7 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
             if (tracks.isEmpty) {
               return _withSummary(
                 context,
+                listing,
                 tracks,
                 Center(
                   child: Padding(
@@ -654,29 +995,46 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
             tracks.sort((a, b) {
               final primary = switch (sort) {
                 OfflineSort.title => 0,
-                OfflineSort.artist => _compareOfflineText(
+                OfflineSort.artist => compareOfflineText(
                   a.track.artist,
                   b.track.artist,
                 ),
-                OfflineSort.album => _compareOfflineText(
+                OfflineSort.album => compareOfflineText(
                   a.track.album,
                   b.track.album,
                 ),
                 OfflineSort.size => (b.bytes ?? 0).compareTo(a.bytes ?? 0),
               };
               if (primary != 0) return primary;
-              final title = _compareOfflineText(
+              final title = compareOfflineText(
                 a.track.displayTitle,
                 b.track.displayTitle,
               );
               return title == 0 ? a.track.uri.compareTo(b.track.uri) : title;
             });
+            final rows = grouped
+                ? <(OfflineAlbum, OfflineCopy?)>[
+                    for (final album in offlineAlbums(
+                      downloads,
+                      tracks,
+                      sort,
+                    )) ...[
+                      (album, null),
+                      if (_expanded.contains(album.key))
+                        for (final copy in album.copies) (album, copy),
+                    ],
+                  ]
+                : null;
             final list = ListView.builder(
-              key: ValueKey(query),
+              key: ValueKey((query, grouped)),
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              itemCount: tracks.length,
+              itemCount: rows?.length ?? tracks.length,
               itemBuilder: (context, index) {
-                final (:track, :bytes) = tracks[index];
+                final row = rows?[index];
+                if (row != null && row.$2 == null) {
+                  return _albumHeader(context, row.$1);
+                }
+                final (:track, :bytes) = row?.$2 ?? tracks[index];
                 return Card(
                   key: ValueKey(track.uri),
                   margin: const EdgeInsets.symmetric(
@@ -708,7 +1066,9 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            sort == OfflineSort.album && track.album.isNotEmpty
+                            !grouped &&
+                                    sort == OfflineSort.album &&
+                                    track.album.isNotEmpty
                                 ? track.album
                                 : track.displayArtist,
                             maxLines: 1,
@@ -773,7 +1133,7 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
                 );
               },
             );
-            return _withSummary(context, tracks, list);
+            return _withSummary(context, listing, tracks, list);
           },
         ),
       ),

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:aura/desktop_library.dart';
 import 'package:aura/saved_music.dart';
 import 'package:aura/playback_memory.dart';
+import 'package:audio_metadata_reader/audio_metadata_reader.dart';
 import 'package:crypto/crypto.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,6 +44,33 @@ void main() {
         .writeAsBytes(bytes.buffer.asUint8List());
   });
   tearDown(() async => temporary.delete(recursive: true));
+
+  test(
+    'desktop MP3 scanner keeps artist, album artist and indices apart',
+    () async {
+      final file = File(p.join(music.path, 'Tagged.mp3'));
+      final frame = Uint8List(417)..setAll(0, [0xff, 0xfb, 0x90, 0x00]);
+      await file.writeAsBytes([...frame, ...frame, ...frame]);
+      Id3v4Writer().write(
+        file,
+        Mp3Metadata()
+          ..songName = 'Distinct credits'
+          ..leadPerformer = 'Track artist'
+          ..bandOrOrchestra = 'Album artist'
+          ..album = 'Album'
+          ..trackNumber = 7
+          ..partOfSet = '2/3',
+      );
+      final bytes = await file.readAsBytes();
+      final row = scanDesktopFolders([music.path])
+          .singleWhere((entry) => entry['uri'] == file.uri.toString());
+      expect(row['artist'], 'Track artist');
+      expect(row['albumArtist'], 'Album artist');
+      expect(row['trackNumber'], 7);
+      expect(row['discNumber'], 2);
+      expect(await file.readAsBytes(), bytes);
+    },
+  );
 
   test('desktop scanner reads year tags without modifying the file', () async {
     final file = File(p.join(music.path, 'Sample.wav'));

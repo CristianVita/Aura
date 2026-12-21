@@ -7,6 +7,33 @@
   "playerCircles": "圆形",
   "playerBar": "一体式控制栏",
   "playerSingleRow": "单行",
+  "playOnlyDisc": "仅播放光盘 {number}",
+  "@playOnlyDisc": {"placeholders": {"number": {"type": "String"}}},
+  "albumDiscHeading": "光盘 {number}",
+  "@albumDiscHeading": {"placeholders": {"number": {"type": "String"}}},
+  "albumUnnumberedTracks": "无编号曲目",
+  "trackSortAlbumOrder": "光盘和曲目编号",
+  "metadataEditInformation": "编辑歌曲信息",
+  "metadataMoreInformation": "更多信息",
+  "metadataAlbumArtist": "专辑艺术家",
+  "metadataTrackNumber": "曲目编号",
+  "metadataDiscNumber": "光盘编号",
+  "metadataLocalEditNotice": "更改仅在 Aura 中生效。留空时使用原始值。",
+  "metadataNumberRange": "请输入 1 到 9999 之间的数字。",
+  "@metadataOriginalValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "@metadataAuraValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "metadataOriginalValue": "原始值 · {value}",
+  "metadataAuraValue": "已保存到 Aura · {value}",
+  "metadataMissingValue": "未指定",
+  "metadataRestoreOriginal": "恢复原始值",
   "metadataConnectAcoustId": "连接 AcoustID 帐号",
   "metadataAcoustIdKey": "AcoustID 帐号密钥",
   "metadataFindInformation": "查找歌曲信息",
@@ -118,6 +145,17 @@
   "playbackCacheTitle": "Automatic playback cache",
   "playbackCacheDescription": "Aura 缓存播放时完整接收的 Navidrome 曲目，最多 2 GB。较旧的副本会自动删除。跳转进度或中断可能阻止缓存。手动下载单独管理。播放连接可能使用移动数据。重新加载队列后应用更改。关闭缓存时已保存的副本仍会保留。",
   "offlineMediaTracks": "已下载的曲目",
+  "playOfflineAlbum": "离线播放专辑",
+  "offlineLastCheck": "上次完整检查",
+  "offlineQuickCheck": "快速检查",
+  "offlineCheckNew": "检查新增和修改的文件",
+  "offlineNoChanges": "没有新增或修改的文件",
+  "offlineCheckChanged": "下载内容自上次检查以来已发生变化。",
+  "offlineCheckAll": "检查所有下载",
+  "offlineCheckOk": "所有文件均完好",
+  "offlineReviewTracks": "查看曲目",
+  "offlineUnavailableCopies": "不可用的离线副本",
+  "offlineGroupAlbums": "按专辑分组",
   "offlineMediaSize": "音频大小",
   "offlineMediaDescription": "统计大小符合预期的已登记音频文件。不包括封面和临时文件。播放前会检查完整性。",
   "offlineMediaManage": "管理离线文件",
@@ -487,6 +525,10 @@
   "uiRepeatCurrentTrack": "重复当前音轨",
   "uiShuffleOn": "继续打扫",
   "uiShuffleOff": "散开",
+  "queueSearchHint": "歌名或歌手",
+  "previousQueueMatch": "上一个结果",
+  "nextQueueMatch": "下一个结果",
+  "returnToCurrentTrack": "返回当前曲目",
   "uiCloseQueue": "关闭队列",
   "uiShuffledOrderTurnOffShuffleToReorder": "洗牌订单 关掉洗牌订单",
   "uiDragTheHandleToChangeTheOrder": "拖动手柄更改顺序 。",
@@ -800,6 +842,25 @@
       }
     }
   },
+  "albumMinutesLeft": "剩余 {count} 分钟",
+  "@albumMinutesLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumSecondsLeft": "剩余 {count} 秒",
+  "@albumSecondsLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumProgressLabel": "第 {position} 首，共 {total} 首",
+  "@albumProgressLabel": {
+    "placeholders": {
+      "position": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
   "visibleTracks": "显示{total}轨中的{visible}轨.",
   "@visibleTracks": {
     "placeholders": {
@@ -833,6 +894,18 @@
       "artist": {
         "type": "String"
       }
+    }
+  },
+  "queueRemoved": "已从队列移除：{title}",
+  "@queueRemoved": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "queueRemoving": "8 秒后移除：{title}",
+  "@queueRemoving": {
+    "placeholders": {
+      "title": { "type": "String" }
     }
   },
   "removeFromQueue": "从队列中删除 {title}",

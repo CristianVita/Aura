@@ -7,6 +7,33 @@
   "playerCircles": "Hình tròn",
   "playerBar": "Thanh hợp nhất",
   "playerSingleRow": "Một hàng",
+  "playOnlyDisc": "Chỉ phát đĩa {number}",
+  "@playOnlyDisc": {"placeholders": {"number": {"type": "String"}}},
+  "albumDiscHeading": "Đĩa {number}",
+  "@albumDiscHeading": {"placeholders": {"number": {"type": "String"}}},
+  "albumUnnumberedTracks": "Bài hát không có số thứ tự",
+  "trackSortAlbumOrder": "Số đĩa và số thứ tự bài hát",
+  "metadataEditInformation": "Chỉnh sửa thông tin bài hát",
+  "metadataMoreInformation": "Thông tin khác",
+  "metadataAlbumArtist": "Nghệ sĩ của album",
+  "metadataTrackNumber": "Số thứ tự bài hát",
+  "metadataDiscNumber": "Số đĩa",
+  "metadataLocalEditNotice": "Thay đổi chỉ áp dụng trong Aura. Trường trống sẽ dùng giá trị gốc.",
+  "metadataNumberRange": "Nhập một số từ 1 đến 9999.",
+  "@metadataOriginalValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "@metadataAuraValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "metadataOriginalValue": "Giá trị gốc · {value}",
+  "metadataAuraValue": "Đã lưu trong Aura · {value}",
+  "metadataMissingValue": "Chưa có thông tin",
+  "metadataRestoreOriginal": "Khôi phục giá trị gốc",
   "metadataConnectAcoustId": "Kết nối tài khoản AcoustID",
   "metadataAcoustIdKey": "Khóa tài khoản AcoustID",
   "metadataFindInformation": "Tìm thông tin bài hát",
@@ -118,6 +145,17 @@
   "playbackCacheTitle": "Automatic playback cache",
   "playbackCacheDescription": "Aura lưu đệm tối đa 2 GB bản nhạc Navidrome đã nhận đầy đủ khi phát. Bản cũ nhất tự động bị xóa. Tua hoặc gián đoạn có thể ngăn việc lưu. Tải thủ công được quản lý riêng. Kết nối phát nhạc có thể dùng dữ liệu di động. Nạp lại hàng đợi để áp dụng thay đổi. Tắt tùy chọn vẫn giữ bản sao.",
   "offlineMediaTracks": "Bài đã tải",
+  "playOfflineAlbum": "Phát album ngoại tuyến",
+  "offlineLastCheck": "Lần kiểm tra toàn bộ gần nhất",
+  "offlineQuickCheck": "Kiểm tra nhanh",
+  "offlineCheckNew": "Kiểm tra tệp mới và đã thay đổi",
+  "offlineNoChanges": "Không có tệp mới hoặc đã thay đổi",
+  "offlineCheckChanged": "Các tệp đã tải đã thay đổi kể từ lần kiểm tra này.",
+  "offlineCheckAll": "Kiểm tra tất cả tệp đã tải",
+  "offlineCheckOk": "Tất cả tệp đều nguyên vẹn",
+  "offlineReviewTracks": "Xem bài hát",
+  "offlineUnavailableCopies": "Bản sao ngoại tuyến không khả dụng",
+  "offlineGroupAlbums": "Nhóm theo album",
   "offlineMediaSize": "Dung lượng âm thanh",
   "offlineMediaDescription": "Chỉ tính tệp âm thanh đã đăng ký có kích thước đúng. Không tính ảnh bìa và tệp tạm. Tính toàn vẹn được kiểm tra trước khi phát.",
   "offlineMediaManage": "Quản lý tệp ngoại tuyến",
@@ -487,6 +525,10 @@
   "uiRepeatCurrentTrack": "Lặp lại theo dõi hiện tại",
   "uiShuffleOn": "Bắt đầu",
   "uiShuffleOff": "Bắt đầu",
+  "queueSearchHint": "Tên bài hát hoặc nghệ sĩ",
+  "previousQueueMatch": "Kết quả trước",
+  "nextQueueMatch": "Kết quả tiếp theo",
+  "returnToCurrentTrack": "Quay lại bài hát hiện tại",
   "uiCloseQueue": "Đóng hàng đợi",
   "uiShuffledOrderTurnOffShuffleToReorder": "Thứ tự rùng mình. Tắt xáo trộn để sắp xếp lại.",
   "uiDragTheHandleToChangeTheOrder": "Kéo tay cầm để thay đổi thứ tự.",
@@ -800,6 +842,25 @@
       }
     }
   },
+  "albumMinutesLeft": "Còn {count} phút",
+  "@albumMinutesLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumSecondsLeft": "Còn {count} giây",
+  "@albumSecondsLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumProgressLabel": "Bài {position} trên {total}",
+  "@albumProgressLabel": {
+    "placeholders": {
+      "position": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
   "visibleTracks": "Hiện số {visible} của số {total} đường ray.",
   "@visibleTracks": {
     "placeholders": {
@@ -833,6 +894,18 @@
       "artist": {
         "type": "String"
       }
+    }
+  },
+  "queueRemoved": "Đã xóa khỏi hàng đợi: {title}",
+  "@queueRemoved": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "queueRemoving": "Sẽ xóa sau 8 giây: {title}",
+  "@queueRemoving": {
+    "placeholders": {
+      "title": { "type": "String" }
     }
   },
   "removeFromQueue": "Bỏ {title} từ hàng đợi",

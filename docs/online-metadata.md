@@ -6,6 +6,10 @@ The text search sends the entered title and optional artist to MusicBrainz over 
 
 MusicBrainz text searches are serialized and spaced at least 1.1 seconds apart. A failed or empty sound lookup leaves the manual text search available.
 
+Track information shows the source value and the value saved in Aura for each corrected field. **Restore original** removes the selected correction so Aura uses the file or server value again. An unspecified source value becomes unspecified again. The other fields keep their saved values.
+
+**Edit track information** opens the local editor. Title, artist and album are visible first. **More information** contains album artist, genre, year, track number and disc number. **Save in Aura** applies the edited fields together. Clearing a field uses its original value. To pick up newly supported source tags from older catalog entries, rescan local files or refresh the Navidrome source.
+
 ## Build configuration
 
 - Register Aura as an application with [AcoustID](https://acoustid.org/new-application) and pass its application key at build time with `--dart-define=AURA_ACOUSTID_CLIENT_KEY=...`. An unconfigured build still offers text search. AcoustID requires personal keys for lookups starting 1 January 2027. Aura can accept an account key when the service requests one and stores it in the device's secure storage.

@@ -7,6 +7,33 @@
   "playerCircles": "Kreise",
   "playerBar": "Durchgehende Leiste",
   "playerSingleRow": "Eine Zeile",
+  "playOnlyDisc": "Nur Disc {number} abspielen",
+  "@playOnlyDisc": {"placeholders": {"number": {"type": "String"}}},
+  "albumDiscHeading": "Disc {number}",
+  "@albumDiscHeading": {"placeholders": {"number": {"type": "String"}}},
+  "albumUnnumberedTracks": "Titel ohne Nummer",
+  "trackSortAlbumOrder": "Disc- und Titelnummer",
+  "metadataEditInformation": "Titelinformationen bearbeiten",
+  "metadataMoreInformation": "Weitere Informationen",
+  "metadataAlbumArtist": "Albuminterpret",
+  "metadataTrackNumber": "Titelnummer",
+  "metadataDiscNumber": "Disc-Nummer",
+  "metadataLocalEditNotice": "Änderungen gelten nur in Aura. Ein leeres Feld verwendet den Originalwert.",
+  "metadataNumberRange": "Gib eine Zahl von 1 bis 9999 ein.",
+  "@metadataOriginalValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "@metadataAuraValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "metadataOriginalValue": "Original · {value}",
+  "metadataAuraValue": "In Aura gespeichert · {value}",
+  "metadataMissingValue": "Nicht angegeben",
+  "metadataRestoreOriginal": "Original wiederherstellen",
   "metadataConnectAcoustId": "AcoustID-Konto verbinden",
   "metadataAcoustIdKey": "AcoustID-Kontoschlüssel",
   "metadataFindInformation": "Titelinformationen finden",
@@ -118,6 +145,17 @@
   "playbackCacheTitle": "Automatic playback cache",
   "playbackCacheDescription": "Aura speichert bis zu 2 GB vollständig empfangener Navidrome-Titel im Wiedergabecache. Die ältesten Kopien werden automatisch gelöscht. Spulen und Unterbrechungen können das Speichern verhindern. Downloads werden getrennt verwaltet. Der Cache nutzt die Wiedergabeverbindung, auch mobile Daten. Lade die Warteschlange erneut, damit Änderungen greifen. Beim Ausschalten bleiben die Kopien erhalten.",
   "offlineMediaTracks": "Heruntergeladene Titel",
+  "playOfflineAlbum": "Album offline abspielen",
+  "offlineLastCheck": "Letzte vollständige Prüfung",
+  "offlineQuickCheck": "Schnellprüfung",
+  "offlineCheckNew": "Neue und geänderte Dateien prüfen",
+  "offlineNoChanges": "Keine neuen oder geänderten Dateien",
+  "offlineCheckChanged": "Downloads haben sich seit der Prüfung geändert.",
+  "offlineCheckAll": "Alle Downloads prüfen",
+  "offlineCheckOk": "Alle Dateien sind intakt",
+  "offlineReviewTracks": "Titel anzeigen",
+  "offlineUnavailableCopies": "Offline-Kopien nicht verfügbar",
+  "offlineGroupAlbums": "Nach Album gruppieren",
   "offlineMediaSize": "Größe der Audiodateien",
   "offlineMediaDescription": "Zählt registrierte Audiodateien mit der erwarteten Größe. Cover und temporäre Dateien sind ausgeschlossen. Die Integrität wird vor der Wiedergabe geprüft.",
   "offlineMediaManage": "Offline-Dateien verwalten",
@@ -398,6 +436,10 @@
   "uiRepeatCurrentTrack": "Aktuellen Titel wiederholen",
   "uiShuffleOn": "Zufallswiedergabe an",
   "uiShuffleOff": "Zufallswiedergabe aus",
+  "queueSearchHint": "Titel oder Künstler",
+  "previousQueueMatch": "Vorheriges Ergebnis",
+  "nextQueueMatch": "Nächstes Ergebnis",
+  "returnToCurrentTrack": "Zurück zum aktuellen Titel",
   "uiCloseQueue": "Warteschlange schließen",
   "uiShuffledOrderTurnOffShuffleToReorder": "Zufällige Reihenfolge. Schalte die Zufallswiedergabe zum Umsortieren aus.",
   "uiDragTheHandleToChangeTheOrder": "Ziehe am Griff, um die Reihenfolge zu ändern.",
@@ -779,6 +821,25 @@
       }
     }
   },
+  "albumMinutesLeft": "Noch {count} Min.",
+  "@albumMinutesLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumSecondsLeft": "Noch {count} Sek.",
+  "@albumSecondsLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumProgressLabel": "Titel {position} von {total}",
+  "@albumProgressLabel": {
+    "placeholders": {
+      "position": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
   "visibleTracks": "{visible} von {total} Titeln werden angezeigt.",
   "@visibleTracks": {
     "placeholders": {
@@ -812,6 +873,18 @@
       "artist": {
         "type": "String"
       }
+    }
+  },
+  "queueRemoved": "{title} aus der Warteschlange entfernt",
+  "@queueRemoved": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "queueRemoving": "{title} wird in 8 Sekunden entfernt",
+  "@queueRemoving": {
+    "placeholders": {
+      "title": { "type": "String" }
     }
   },
   "removeFromQueue": "{title} aus Warteschlange entfernen",

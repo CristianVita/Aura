@@ -24,7 +24,16 @@ enum SearchField {
 
 enum PlaylistSort { original, name, nameDescending, trackCount }
 
-enum TrackSort { original, title, year, artist, album, genre, duration }
+enum TrackSort {
+  original,
+  title,
+  year,
+  artist,
+  album,
+  genre,
+  duration,
+  albumOrder,
+}
 
 enum OfflineSort { title, artist, album, size }
 
@@ -85,7 +94,9 @@ class LibraryPagePreferences {
     this.playlistSort = PlaylistSort.original,
     this.playlistShowCount = true,
     this.trackSort = TrackSort.original,
+    this.useAlbumTrackOrder = false,
     this.offlineSort = OfflineSort.title,
+    this.groupOfflineAlbums = false,
   }) : order = List.unmodifiable(order),
        hidden = Set.unmodifiable(hidden),
        searchFields = Set.unmodifiable(searchFields) {
@@ -93,6 +104,7 @@ class LibraryPagePreferences {
         this.order.toSet().length != LibrarySection.values.length ||
         this.hidden.length == LibrarySection.values.length ||
         this.searchFields.isEmpty ||
+        trackSort == TrackSort.albumOrder ||
         columns < 2 ||
         columns > 4) {
       throw ArgumentError('Invalid library preferences');
@@ -111,7 +123,11 @@ class LibraryPagePreferences {
   final PlaylistSort playlistSort;
   final bool playlistShowCount;
   final TrackSort trackSort;
+  final bool useAlbumTrackOrder;
   final OfflineSort offlineSort;
+  final bool groupOfflineAlbums;
+  TrackSort trackSortFor({required bool inAlbum}) =>
+      inAlbum && useAlbumTrackOrder ? TrackSort.albumOrder : trackSort;
   List<LibrarySection> get visible => order
       .where((section) => !hidden.contains(section))
       .toList(growable: false);
@@ -129,7 +145,9 @@ class LibraryPagePreferences {
     PlaylistSort? playlistSort,
     bool? playlistShowCount,
     TrackSort? trackSort,
+    bool? useAlbumTrackOrder,
     OfflineSort? offlineSort,
+    bool? groupOfflineAlbums,
   }) => LibraryPagePreferences(
     order: order ?? this.order,
     hidden: hidden ?? this.hidden,
@@ -144,7 +162,9 @@ class LibraryPagePreferences {
     playlistSort: playlistSort ?? this.playlistSort,
     playlistShowCount: playlistShowCount ?? this.playlistShowCount,
     trackSort: trackSort ?? this.trackSort,
+    useAlbumTrackOrder: useAlbumTrackOrder ?? this.useAlbumTrackOrder,
     offlineSort: offlineSort ?? this.offlineSort,
+    groupOfflineAlbums: groupOfflineAlbums ?? this.groupOfflineAlbums,
   );
   LibraryPagePreferences move(int oldIndex, int newIndex) {
     if (oldIndex < 0 ||
@@ -172,7 +192,9 @@ class LibraryPagePreferences {
     'playlistSort': playlistSort.name,
     'playlistShowCount': playlistShowCount,
     'trackSort': trackSort.name,
+    'useAlbumTrackOrder': useAlbumTrackOrder,
     'offlineSort': offlineSort.name,
+    'groupOfflineAlbums': groupOfflineAlbums,
   };
   factory LibraryPagePreferences.fromJson(Map<String, dynamic> json) {
     try {
@@ -207,6 +229,8 @@ class LibraryPagePreferences {
         trackSort: TrackSort.values.byName(
           json['trackSort'] as String? ?? 'original',
         ),
+        useAlbumTrackOrder: json['useAlbumTrackOrder'] as bool? ?? false,
+        groupOfflineAlbums: json['groupOfflineAlbums'] as bool? ?? false,
         offlineSort: OfflineSort.values.byName(
           json['offlineSort'] as String? ?? 'title',
         ),

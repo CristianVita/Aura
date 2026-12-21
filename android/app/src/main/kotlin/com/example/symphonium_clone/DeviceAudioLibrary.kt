@@ -215,8 +215,11 @@ internal class DeviceAudioLibrary(private val context: Context) {
                             "title" to row.getString("title"),
                             "artist" to row.getString("artist"),
                             "album" to row.getString("album"),
+                            "albumArtist" to row.optString("albumArtist", ""),
                             "genre" to row.optString("genre", ""),
                             "year" to row.optInt("year", 0).takeIf { it in 1..9999 }.let { it ?: 0 },
+                            "trackNumber" to (validMetadataIndex(row.optInt("trackNumber")) ?: 0),
+                            "discNumber" to (validMetadataIndex(row.optInt("discNumber")) ?: 0),
                             "durationMs" to row.getLong("durationMs"),
                             "uri" to row.getString("uri"),
                             "folder" to row.getString("folder"),
@@ -242,13 +245,19 @@ internal class DeviceAudioLibrary(private val context: Context) {
             MediaStore.Audio.Media.TITLE,
             MediaStore.Audio.Media.ARTIST,
             MediaStore.Audio.Media.ALBUM,
+            MediaStore.Audio.AudioColumns.TRACK,
             MediaStore.Audio.AudioColumns.YEAR,
             MediaStore.Audio.Media.DURATION,
             MediaStore.MediaColumns.DATE_MODIFIED,
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
                 MediaStore.MediaColumns.RELATIVE_PATH else MediaStore.MediaColumns.DATA,
         ).apply {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) add(MediaStore.Audio.AudioColumns.GENRE)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                add(MediaStore.Audio.AudioColumns.GENRE)
+                add(MediaStore.MediaColumns.ALBUM_ARTIST)
+                add(MediaStore.MediaColumns.CD_TRACK_NUMBER)
+                add(MediaStore.MediaColumns.DISC_NUMBER)
+            }
         }.toTypedArray()
         val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
         val sortOrder = "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC"
@@ -259,6 +268,10 @@ internal class DeviceAudioLibrary(private val context: Context) {
             val titleColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
             val artistColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
             val albumColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
+            val combinedTrackColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.AudioColumns.TRACK)
+            val albumArtistColumn = cursor.getColumnIndex(MediaStore.MediaColumns.ALBUM_ARTIST)
+            val trackNumberColumn = cursor.getColumnIndex(MediaStore.MediaColumns.CD_TRACK_NUMBER)
+            val discNumberColumn = cursor.getColumnIndex(MediaStore.MediaColumns.DISC_NUMBER)
             val yearColumn = cursor.getColumnIndex(MediaStore.Audio.AudioColumns.YEAR)
             val durationColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
             val modifiedColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_MODIFIED)
@@ -280,6 +293,15 @@ internal class DeviceAudioLibrary(private val context: Context) {
                     .orEmpty()
                     .takeUnless { it == "<unknown>" }
                     .orEmpty()
+                val albumArtist = if (albumArtistColumn < 0) "" else {
+                    cursor.getString(albumArtistColumn).orEmpty().takeUnless { it == "<unknown>" }.orEmpty()
+                }
+                // Legacy TRACK combines the disc and track as disc * 1000 + track.
+                val combinedTrack = cursor.getInt(combinedTrackColumn).coerceAtLeast(0)
+                val trackNumber = (if (trackNumberColumn < 0) null else parseMetadataIndex(cursor.getString(trackNumberColumn)))
+                    ?: combinedTrack % 1000
+                val discNumber = (if (discNumberColumn < 0) null else parseMetadataIndex(cursor.getString(discNumberColumn)))
+                    ?: validMetadataIndex(combinedTrack / 1000) ?: 0
                 val duration = cursor.getLong(durationColumn)
                 val contentUri = ContentUris.withAppendedId(collection, id).toString()
                 val path = cursor.getString(folderColumn).orEmpty()
@@ -294,8 +316,11 @@ internal class DeviceAudioLibrary(private val context: Context) {
                     "title" to title,
                     "artist" to artist,
                     "album" to album,
+                    "albumArtist" to albumArtist,
                     "genre" to if (genreColumn >= 0) cursor.getString(genreColumn).orEmpty() else "",
                     "year" to if (yearColumn >= 0) cursor.getInt(yearColumn).takeIf { it in 1..9999 }.let { it ?: 0 } else 0,
+                    "trackNumber" to trackNumber,
+                    "discNumber" to discNumber,
                     "durationMs" to duration,
                     "uri" to contentUri,
                     "folder" to folder,
@@ -306,5 +331,10 @@ internal class DeviceAudioLibrary(private val context: Context) {
 
         return tracks
     }
+
+    private fun validMetadataIndex(value: Int): Int? = value.takeIf { it in 1..9999 }
+
+    private fun parseMetadataIndex(value: String?): Int? =
+        value?.substringBefore('/')?.trim()?.toIntOrNull()?.let(::validMetadataIndex)
 
 }

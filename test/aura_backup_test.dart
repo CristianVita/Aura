@@ -305,6 +305,12 @@ void main() {
     final saved = SavedMusicData(
       trackArtists: {originalUri: 'Imported artist'},
       trackAlbums: {originalUri: 'Imported album'},
+      additionalTrackMetadata: {
+        originalUri: {
+          TrackMetadataField.genre: 'Imported genre',
+          TrackMetadataField.year: '1997',
+        },
+      },
     );
     final original = track(originalUri);
     final backup = AuraBackup.decode(
@@ -314,13 +320,22 @@ void main() {
     );
     final plan = BackupPlan(backup, [track(destinationUri)]);
     final merged = plan.savedResult(
-      SavedMusicData(trackArtists: {destinationUri: 'Kept artist'}),
+      SavedMusicData(
+        trackArtists: {destinationUri: 'Kept artist'},
+        additionalTrackMetadata: {
+          destinationUri: {TrackMetadataField.genre: 'Kept genre'},
+        },
+      ),
       replace: false,
       settings: false,
     );
     expect(plan.remapped, 1);
     expect(merged.trackArtists, {destinationUri: 'Kept artist'});
     expect(merged.trackAlbums, {destinationUri: 'Imported album'});
+    expect(merged.additionalTrackMetadata[destinationUri], {
+      TrackMetadataField.genre: 'Kept genre',
+      TrackMetadataField.year: '1997',
+    });
 
     final missing = BackupPlan(
       backup,
@@ -329,6 +344,13 @@ void main() {
     expect(
       SavedMusicData.decode(missing.encode()).trackAlbums.values.single,
       'Imported album',
+    );
+    expect(
+      SavedMusicData.decode(missing.encode())
+          .additionalTrackMetadata
+          .values
+          .single[TrackMetadataField.year],
+      '1997',
     );
   });
 

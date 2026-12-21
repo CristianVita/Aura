@@ -7,6 +7,33 @@
   "playerCircles": "Daireler",
   "playerBar": "Birleşik çubuk",
   "playerSingleRow": "Tek sıra",
+  "playOnlyDisc": "Yalnızca {number}. diski çal",
+  "@playOnlyDisc": {"placeholders": {"number": {"type": "String"}}},
+  "albumDiscHeading": "Disk {number}",
+  "@albumDiscHeading": {"placeholders": {"number": {"type": "String"}}},
+  "albumUnnumberedTracks": "Numarasız parçalar",
+  "trackSortAlbumOrder": "Disk ve parça numarası",
+  "metadataEditInformation": "Parça bilgilerini düzenle",
+  "metadataMoreInformation": "Daha fazla bilgi",
+  "metadataAlbumArtist": "Albüm sanatçısı",
+  "metadataTrackNumber": "Parça numarası",
+  "metadataDiscNumber": "Disk numarası",
+  "metadataLocalEditNotice": "Değişiklikler yalnızca Aura’da geçerlidir. Boş alan orijinal değeri kullanır.",
+  "metadataNumberRange": "1 ile 9999 arasında bir sayı gir.",
+  "@metadataOriginalValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "@metadataAuraValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "metadataOriginalValue": "Orijinal · {value}",
+  "metadataAuraValue": "Aura’da kaydedilen · {value}",
+  "metadataMissingValue": "Belirtilmemiş",
+  "metadataRestoreOriginal": "Orijinale dön",
   "metadataConnectAcoustId": "AcoustID hesabını bağla",
   "metadataAcoustIdKey": "AcoustID hesap anahtarı",
   "metadataFindInformation": "Parça bilgilerini bul",
@@ -118,6 +145,17 @@
   "playbackCacheTitle": "Automatic playback cache",
   "playbackCacheDescription": "Aura, oynatma sırasında tam alınan Navidrome parçalarını 2 GB’a kadar önbelleğe alır. En eski kopyalar otomatik silinir. Parça içinde atlama veya kesinti kaydı önleyebilir. Elle indirilenler ayrı tutulur. Mobil veri kullanılabilir. Değişiklik için kuyruğu yeniden yükleyin. Kapatıldığında kopyalar kalır.",
   "offlineMediaTracks": "İndirilen parçalar",
+  "playOfflineAlbum": "Albümü çevrimdışı çal",
+  "offlineLastCheck": "Son tam kontrol",
+  "offlineQuickCheck": "Hızlı kontrol",
+  "offlineCheckNew": "Yeni ve değişen dosyaları kontrol et",
+  "offlineNoChanges": "Yeni veya değişen dosya yok",
+  "offlineCheckChanged": "Son kontrolden bu yana indirmeler değişti.",
+  "offlineCheckAll": "Tüm indirmeleri kontrol et",
+  "offlineCheckOk": "Tüm dosyalar sağlam",
+  "offlineReviewTracks": "Parçaları göster",
+  "offlineUnavailableCopies": "Çevrimdışı kopyalar kullanılamıyor",
+  "offlineGroupAlbums": "Albüme göre grupla",
   "offlineMediaSize": "Ses boyutu",
   "offlineMediaDescription": "Beklenen boyuttaki kayıtlı ses dosyaları sayılır. Kapaklar ve geçici dosyalar dahil edilmez. Bütünlük oynatmadan önce kontrol edilir.",
   "offlineMediaManage": "Çevrimdışı dosyaları yönet",
@@ -487,6 +525,10 @@
   "uiRepeatCurrentTrack": "Tekrar güncel takip",
   "uiShuffleOn": "Karışık çalma açık",
   "uiShuffleOff": "Karışık çalma kapalı",
+  "queueSearchHint": "Başlık veya sanatçı",
+  "previousQueueMatch": "Önceki sonuç",
+  "nextQueueMatch": "Sonraki sonuç",
+  "returnToCurrentTrack": "Geçerli parçaya dön",
   "uiCloseQueue": "Yakın kuyruk",
   "uiShuffledOrderTurnOffShuffleToReorder": "Shuffled order. yeniden sipariş vermek için shuffle'i kapatın.",
   "uiDragTheHandleToChangeTheOrder": "Siparişi değiştirmek için işi sürükleyin.",
@@ -800,6 +842,25 @@
       }
     }
   },
+  "albumMinutesLeft": "{count} dk kaldı",
+  "@albumMinutesLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumSecondsLeft": "{count} sn kaldı",
+  "@albumSecondsLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumProgressLabel": "Parça {position} / {total}",
+  "@albumProgressLabel": {
+    "placeholders": {
+      "position": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
   "visibleTracks": "{visible} {total} parçaları göstermek.",
   "@visibleTracks": {
     "placeholders": {
@@ -833,6 +894,18 @@
       "artist": {
         "type": "String"
       }
+    }
+  },
+  "queueRemoved": "Sıradan kaldırıldı: {title}",
+  "@queueRemoved": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "queueRemoving": "8 saniye içinde kaldırılacak: {title}",
+  "@queueRemoving": {
+    "placeholders": {
+      "title": { "type": "String" }
     }
   },
   "removeFromQueue": "{title} kuyruktan",

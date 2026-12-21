@@ -7,6 +7,33 @@
   "playerCircles": "Cerchi",
   "playerBar": "Barra unificata",
   "playerSingleRow": "Riga singola",
+  "playOnlyDisc": "Riproduci solo il disco {number}",
+  "@playOnlyDisc": {"placeholders": {"number": {"type": "String"}}},
+  "albumDiscHeading": "Disco {number}",
+  "@albumDiscHeading": {"placeholders": {"number": {"type": "String"}}},
+  "albumUnnumberedTracks": "Brani senza numero",
+  "trackSortAlbumOrder": "Disco e numero del brano",
+  "metadataEditInformation": "Modifica informazioni sul brano",
+  "metadataMoreInformation": "Altre informazioni",
+  "metadataAlbumArtist": "Artista dell’album",
+  "metadataTrackNumber": "Numero del brano",
+  "metadataDiscNumber": "Numero del disco",
+  "metadataLocalEditNotice": "Le modifiche valgono solo in Aura. Un campo vuoto usa il valore originale.",
+  "metadataNumberRange": "Inserisci un numero da 1 a 9999.",
+  "@metadataOriginalValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "@metadataAuraValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "metadataOriginalValue": "Originale · {value}",
+  "metadataAuraValue": "Salvato in Aura · {value}",
+  "metadataMissingValue": "Non specificato",
+  "metadataRestoreOriginal": "Ripristina originale",
   "metadataConnectAcoustId": "Collega il tuo account AcoustID",
   "metadataAcoustIdKey": "Chiave dell’account AcoustID",
   "metadataFindInformation": "Trova informazioni sul brano",
@@ -118,6 +145,17 @@
   "playbackCacheTitle": "Automatic playback cache",
   "playbackCacheDescription": "Aura conserva fino a 2 GB di tracce Navidrome ricevute interamente durante la riproduzione. Elimina automaticamente le copie meno recenti. I salti e le interruzioni possono impedire il salvataggio. I download sono gestiti separatamente. La cache usa la connessione di riproduzione, anche su rete mobile. Ricarica la coda per applicare le modifiche. Disattivando la cache le copie restano.",
   "offlineMediaTracks": "Brani scaricati",
+  "playOfflineAlbum": "Riproduci album offline",
+  "offlineLastCheck": "Ultima verifica completa",
+  "offlineQuickCheck": "Verifica rapida",
+  "offlineCheckNew": "Verifica file nuovi e modificati",
+  "offlineNoChanges": "Nessun file nuovo o modificato",
+  "offlineCheckChanged": "I download sono cambiati dopo la verifica.",
+  "offlineCheckAll": "Verifica tutti i download",
+  "offlineCheckOk": "Tutti i file sono integri",
+  "offlineReviewTracks": "Mostra brani",
+  "offlineUnavailableCopies": "Copie offline non disponibili",
+  "offlineGroupAlbums": "Raggruppa per album",
   "offlineMediaSize": "Dimensione audio",
   "offlineMediaDescription": "Conta i file audio registrati con la dimensione prevista. Copertine e file temporanei sono esclusi. L’integrità viene controllata prima della riproduzione.",
   "offlineMediaManage": "Gestisci file offline",
@@ -398,6 +436,10 @@
   "uiRepeatCurrentTrack": "Ripeti il brano attuale",
   "uiShuffleOn": "Riproduzione casuale attiva",
   "uiShuffleOff": "Riproduzione casuale disattivata",
+  "queueSearchHint": "Titolo o artista",
+  "previousQueueMatch": "Risultato precedente",
+  "nextQueueMatch": "Risultato successivo",
+  "returnToCurrentTrack": "Torna al brano corrente",
   "uiCloseQueue": "Chiudi coda",
   "uiShuffledOrderTurnOffShuffleToReorder": "Ordine casuale. Disattivalo per riordinare.",
   "uiDragTheHandleToChangeTheOrder": "Trascina la maniglia per cambiare l’ordine.",
@@ -779,6 +821,25 @@
       }
     }
   },
+  "albumMinutesLeft": "Ancora {count} min",
+  "@albumMinutesLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumSecondsLeft": "Ancora {count} s",
+  "@albumSecondsLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumProgressLabel": "Brano {position} di {total}",
+  "@albumProgressLabel": {
+    "placeholders": {
+      "position": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
   "visibleTracks": "Verranno mostrati {visible} brani su {total}.",
   "@visibleTracks": {
     "placeholders": {
@@ -812,6 +873,18 @@
       "artist": {
         "type": "String"
       }
+    }
+  },
+  "queueRemoved": "Rimosso dalla coda: {title}",
+  "@queueRemoved": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "queueRemoving": "Rimozione tra 8 secondi: {title}",
+  "@queueRemoving": {
+    "placeholders": {
+      "title": { "type": "String" }
     }
   },
   "removeFromQueue": "Rimuovi {title} dalla coda",

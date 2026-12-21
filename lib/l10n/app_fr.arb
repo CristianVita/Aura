@@ -7,6 +7,33 @@
   "playerCircles": "Cercles",
   "playerBar": "Barre unifiée",
   "playerSingleRow": "Une seule ligne",
+  "playOnlyDisc": "Lire uniquement le disque {number}",
+  "@playOnlyDisc": {"placeholders": {"number": {"type": "String"}}},
+  "albumDiscHeading": "Disque {number}",
+  "@albumDiscHeading": {"placeholders": {"number": {"type": "String"}}},
+  "albumUnnumberedTracks": "Pistes sans numéro",
+  "trackSortAlbumOrder": "Numéro de disque et de piste",
+  "metadataEditInformation": "Modifier les informations du morceau",
+  "metadataMoreInformation": "Plus d’informations",
+  "metadataAlbumArtist": "Artiste de l’album",
+  "metadataTrackNumber": "Numéro de piste",
+  "metadataDiscNumber": "Numéro de disque",
+  "metadataLocalEditNotice": "Les modifications s’appliquent uniquement dans Aura. Un champ vide utilise la valeur d’origine.",
+  "metadataNumberRange": "Saisis un nombre de 1 à 9999.",
+  "@metadataOriginalValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "@metadataAuraValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "metadataOriginalValue": "Original · {value}",
+  "metadataAuraValue": "Enregistré dans Aura · {value}",
+  "metadataMissingValue": "Non renseigné",
+  "metadataRestoreOriginal": "Rétablir l’original",
   "metadataConnectAcoustId": "Connecter ton compte AcoustID",
   "metadataAcoustIdKey": "Clé du compte AcoustID",
   "metadataFindInformation": "Trouver les informations du morceau",
@@ -118,6 +145,17 @@
   "playbackCacheTitle": "Automatic playback cache",
   "playbackCacheDescription": "Aura met en cache jusqu’à 2 Go de morceaux Navidrome reçus intégralement pendant la lecture. Les copies les plus anciennes sont supprimées automatiquement. Un déplacement dans la piste ou une interruption peut empêcher la mise en cache. Les téléchargements sont gérés séparément. Le cache utilise la connexion de lecture, y compris les données mobiles. Rechargez la file pour appliquer les changements. La désactivation conserve les copies existantes.",
   "offlineMediaTracks": "Titres téléchargés",
+  "playOfflineAlbum": "Lire l\u2019album hors connexion",
+  "offlineLastCheck": "Dernière vérification complète",
+  "offlineQuickCheck": "Vérification rapide",
+  "offlineCheckNew": "Vérifier les fichiers nouveaux ou modifiés",
+  "offlineNoChanges": "Aucun fichier nouveau ou modifié",
+  "offlineCheckChanged": "Les téléchargements ont changé depuis cette vérification.",
+  "offlineCheckAll": "Vérifier tous les téléchargements",
+  "offlineCheckOk": "Tous les fichiers sont intacts",
+  "offlineReviewTracks": "Voir les pistes",
+  "offlineUnavailableCopies": "Copies hors connexion indisponibles",
+  "offlineGroupAlbums": "Regrouper par album",
   "offlineMediaSize": "Taille audio",
   "offlineMediaDescription": "Compte les fichiers audio enregistrés de la taille attendue. Les pochettes et fichiers temporaires sont exclus. L’intégrité est vérifiée avant la lecture.",
   "offlineMediaManage": "Gérer les fichiers hors ligne",
@@ -398,6 +436,10 @@
   "uiRepeatCurrentTrack": "Répéter le morceau actuel",
   "uiShuffleOn": "Lecture aléatoire activée",
   "uiShuffleOff": "Lecture aléatoire désactivée",
+  "queueSearchHint": "Titre ou artiste",
+  "previousQueueMatch": "Résultat précédent",
+  "nextQueueMatch": "Résultat suivant",
+  "returnToCurrentTrack": "Revenir au titre en cours",
   "uiCloseQueue": "Fermer la file",
   "uiShuffledOrderTurnOffShuffleToReorder": "Ordre aléatoire. Désactivez-le pour réorganiser la file.",
   "uiDragTheHandleToChangeTheOrder": "Faites glisser la poignée pour réorganiser.",
@@ -779,6 +821,25 @@
       }
     }
   },
+  "albumMinutesLeft": "Encore {count} min",
+  "@albumMinutesLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumSecondsLeft": "Encore {count} s",
+  "@albumSecondsLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumProgressLabel": "Piste {position} sur {total}",
+  "@albumProgressLabel": {
+    "placeholders": {
+      "position": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
   "visibleTracks": "Affichage de {visible} morceaux sur {total}.",
   "@visibleTracks": {
     "placeholders": {
@@ -812,6 +873,18 @@
       "artist": {
         "type": "String"
       }
+    }
+  },
+  "queueRemoved": "Retiré de la file : {title}",
+  "@queueRemoved": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "queueRemoving": "Retrait dans 8 secondes : {title}",
+  "@queueRemoving": {
+    "placeholders": {
+      "title": { "type": "String" }
     }
   },
   "removeFromQueue": "Retirer {title} de la file",

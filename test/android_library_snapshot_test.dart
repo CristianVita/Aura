@@ -46,7 +46,22 @@ void main() {
             writeCache: (_) => throw StateError('Unexpected write'),
           ),
         );
-        final legacyRow = {...row, 'genre': '', 'year': 0};
+        const defaults = {
+          ...row,
+          'genre': '',
+          'year': 0,
+          'albumArtist': '',
+          'trackNumber': 0,
+          'discNumber': 0,
+        };
+        final enriched = {
+          ...defaults,
+          'id': '2',
+          'uri': 'content://media/external/audio/media/2',
+          'albumArtist': 'Album artist',
+          'trackNumber': 7,
+          'discNumber': 2,
+        };
         final calls = <String>[];
         messenger.setMockMethodCallHandler(channel, (call) async {
           calls.add(call.method);
@@ -58,17 +73,19 @@ void main() {
                   'tracks': [
                     if (damaged)
                       {'id': 'invalid'}
-                    else
+                    else ...[
                       {...row, 'unrecognized': 1},
+                      enriched,
+                    ],
                   ],
                 }),
               ),
             ),
-            'loadLibrary' => [legacyRow],
+            'loadLibrary' => [defaults, enriched],
             _ => throw StateError('Unexpected native call'),
           };
         });
-        expect(await library.loadCatalog(), [legacyRow]);
+        expect(await library.loadCatalog(), [defaults, enriched]);
         expect(calls, ['loadLibrarySnapshot', if (damaged) 'loadLibrary']);
       },
     );

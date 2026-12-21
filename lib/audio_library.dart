@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import 'audio_track.dart';
 import 'navidrome.dart';
 import 'offline_storage.dart';
 import 'download_network_policy.dart';
@@ -121,21 +122,27 @@ class AudioLibrary {
     }
     const textFields = ['id', 'title', 'artist', 'album', 'uri', 'folder'];
     const numberFields = ['durationMs', 'modifiedSeconds'];
+    const optionalTextFields = ['genre', 'albumArtist'];
+    const optionalNumberFields = ['year', 'trackNumber', 'discNumber'];
     return (root['tracks'] as List)
         .map((row) {
           if (row is! Map ||
               textFields.any((field) => row[field] is! String) ||
               numberFields.any((field) => row[field] is! int) ||
-              (row['genre'] != null && row['genre'] is! String) ||
-              (row['year'] != null && row['year'] is! int)) {
+              optionalTextFields.any(
+                (field) => row[field] != null && row[field] is! String,
+              ) ||
+              optionalNumberFields.any(
+                (field) => row[field] != null && row[field] is! int,
+              )) {
             throw const FormatException('Invalid Android library row');
           }
-          final year = row['year'] as int? ?? 0;
           return <String, Object?>{
             for (final field in textFields) field: row[field],
             for (final field in numberFields) field: row[field],
-            'genre': row['genre'] ?? '',
-            'year': year >= 1 && year <= 9999 ? year : 0,
+            for (final field in optionalTextFields) field: row[field] ?? '',
+            for (final field in optionalNumberFields)
+              field: metadataIndex(row[field]),
           };
         })
         .toList(growable: false);

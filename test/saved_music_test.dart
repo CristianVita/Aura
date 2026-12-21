@@ -47,6 +47,51 @@ void main() {
   });
 
   test(
+    'all descriptive edits are atomic, persisted and independently reset',
+    () async {
+      final track = AudioTrack.fromMap({
+        'uri': 'content://media/external/audio/media/9',
+        'albumArtist': 'Source album artist',
+        'genre': 'Source genre',
+        'year': 2001,
+        'trackNumber': 2,
+        'discNumber': 1,
+      });
+      final edits = {
+        TrackMetadataField.albumArtist: 'New album artist',
+        TrackMetadataField.genre: 'New genre',
+        TrackMetadataField.year: ' 2020 ',
+        TrackMetadataField.trackNumber: '007',
+        TrackMetadataField.discNumber: '2',
+      };
+      final initialWrites = storage.writes;
+      await store.updateTrackMetadata(track.uri, edits);
+      expect(storage.writes, initialWrites + 1);
+      final restored = SavedMusicStore(storage);
+      await restored.load();
+      addTearDown(restored.dispose);
+      final displayed = restored.data.displayTrack(track);
+      expect(displayed.albumArtist, 'New album artist');
+      expect(displayed.genre, 'New genre');
+      expect(displayed.year, 2020);
+      expect(displayed.trackNumber, 7);
+      expect(displayed.discNumber, 2);
+      expect(displayed.originalMetadata(TrackMetadataField.trackNumber), '2');
+      await expectLater(
+        restored.updateTrackMetadata(track.uri, {
+          TrackMetadataField.title: 'Will not be written',
+          TrackMetadataField.year: '10000',
+        }),
+        throwsArgumentError,
+      );
+      expect(restored.data.trackTitles, isEmpty);
+      await restored.restoreTrackMetadata(track.uri, TrackMetadataField.genre);
+      expect(restored.data.displayTrack(track).genre, 'Source genre');
+      expect(restored.data.displayTrack(track).year, 2020);
+    },
+  );
+
+  test(
     'favorites and ordered playlists survive reload with unavailable tracks',
     () async {
       await store.toggleFavorite('missing');

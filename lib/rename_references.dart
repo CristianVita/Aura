@@ -17,6 +17,7 @@ import 'package:aura/saved_music.dart';
       saved.trackTitles.containsKey(newUri) ||
       saved.trackArtists.containsKey(newUri) ||
       saved.trackAlbums.containsKey(newUri) ||
+      saved.additionalTrackMetadata.containsKey(newUri) ||
       saved.playlists.any((playlist) => playlist.tracks.contains(newUri)) ||
       saved.albums.any((album) => album.tracks.contains(newUri)) ||
       memory.history.any((entry) => entry.uri == newUri) ||
@@ -40,6 +41,10 @@ import 'package:aura/saved_music.dart';
       },
       trackAlbums: {
         for (final entry in saved.trackAlbums.entries)
+          map(entry.key): entry.value,
+      },
+      additionalTrackMetadata: {
+        for (final entry in saved.additionalTrackMetadata.entries)
           map(entry.key): entry.value,
       },
       playlists: [
@@ -68,6 +73,7 @@ import 'package:aura/saved_music.dart';
               index: session.index,
               positionMs: session.positionMs,
               shuffle: session.shuffle,
+              albumQueue: session.albumQueue,
               order: session.order,
               loop: session.loop,
             ),

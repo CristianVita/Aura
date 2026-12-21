@@ -7,6 +7,33 @@
   "playerCircles": "गोले",
   "playerBar": "एकीकृत बार",
   "playerSingleRow": "एक पंक्ति",
+  "playOnlyDisc": "सिर्फ़ डिस्क {number} चलाएँ",
+  "@playOnlyDisc": {"placeholders": {"number": {"type": "String"}}},
+  "albumDiscHeading": "डिस्क {number}",
+  "@albumDiscHeading": {"placeholders": {"number": {"type": "String"}}},
+  "albumUnnumberedTracks": "बिना नंबर वाले ट्रैक",
+  "trackSortAlbumOrder": "डिस्क और ट्रैक नंबर",
+  "metadataEditInformation": "ट्रैक की जानकारी बदलें",
+  "metadataMoreInformation": "अधिक जानकारी",
+  "metadataAlbumArtist": "एल्बम का कलाकार",
+  "metadataTrackNumber": "ट्रैक नंबर",
+  "metadataDiscNumber": "डिस्क नंबर",
+  "metadataLocalEditNotice": "बदलाव केवल Aura में लागू होते हैं। खाली फ़ील्ड में मूल मान इस्तेमाल होता है।",
+  "metadataNumberRange": "1 से 9999 तक की संख्या दर्ज करें।",
+  "@metadataOriginalValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "@metadataAuraValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "metadataOriginalValue": "मूल · {value}",
+  "metadataAuraValue": "Aura में सहेजा गया · {value}",
+  "metadataMissingValue": "दर्ज नहीं",
+  "metadataRestoreOriginal": "मूल मान बहाल करें",
   "metadataConnectAcoustId": "AcoustID खाता कनेक्ट करें",
   "metadataAcoustIdKey": "AcoustID खाते की कुंजी",
   "metadataFindInformation": "ट्रैक की जानकारी खोजें",
@@ -118,6 +145,17 @@
   "playbackCacheTitle": "Automatic playback cache",
   "playbackCacheDescription": "Aura प्लेबैक के दौरान पूरी तरह मिले Navidrome ट्रैक का अधिकतम 2 GB कैश रखता है। सबसे पुरानी कॉपियाँ अपने आप हटती हैं। आगे-पीछे जाने या रुकावट से कैशिंग रुक सकती है। मैनुअल डाउनलोड अलग हैं। मोबाइल डेटा भी इस्तेमाल हो सकता है। बदलाव के लिए कतार फिर लोड करें। सुविधा बंद करने पर कॉपियाँ रहती हैं।",
   "offlineMediaTracks": "डाउनलोड किए गए गाने",
+  "playOfflineAlbum": "एल्बम ऑफ़लाइन चलाएँ",
+  "offlineLastCheck": "पिछली पूरी जाँच",
+  "offlineQuickCheck": "त्वरित जाँच",
+  "offlineCheckNew": "नई और बदली गई फ़ाइलें जाँचें",
+  "offlineNoChanges": "कोई नई या बदली गई फ़ाइल नहीं है",
+  "offlineCheckChanged": "पिछली जाँच के बाद डाउनलोड बदल गए हैं।",
+  "offlineCheckAll": "सभी डाउनलोड जाँचें",
+  "offlineCheckOk": "सभी फ़ाइलें सही हैं",
+  "offlineReviewTracks": "ट्रैक देखें",
+  "offlineUnavailableCopies": "ऑफ़लाइन प्रतियाँ उपलब्ध नहीं हैं",
+  "offlineGroupAlbums": "एल्बम के अनुसार समूह बनाएँ",
   "offlineMediaSize": "ऑडियो का आकार",
   "offlineMediaDescription": "अपेक्षित आकार वाली पंजीकृत ऑडियो फ़ाइलें गिनी जाती हैं। कवर और अस्थायी फ़ाइलें शामिल नहीं हैं। चलाने से पहले अखंडता जाँची जाती है।",
   "offlineMediaManage": "ऑफ़लाइन फ़ाइलें प्रबंधित करें",
@@ -487,6 +525,10 @@
   "uiRepeatCurrentTrack": "वर्तमान ट्रैक दोहराएँ",
   "uiShuffleOn": "शफ़ल चालू",
   "uiShuffleOff": "बंद",
+  "queueSearchHint": "शीर्षक या कलाकार",
+  "previousQueueMatch": "पिछला परिणाम",
+  "nextQueueMatch": "अगला परिणाम",
+  "returnToCurrentTrack": "मौजूदा ट्रैक पर वापस जाएँ",
   "uiCloseQueue": "बंद कतार",
   "uiShuffledOrderTurnOffShuffleToReorder": "क्रमश: क्रमश: क्रमश: बंद करने के लिए shuffle बारी।",
   "uiDragTheHandleToChangeTheOrder": "आदेश बदलने के लिए हैंडल खींचें।",
@@ -800,6 +842,25 @@
       }
     }
   },
+  "albumMinutesLeft": "{count} मि॰ शेष",
+  "@albumMinutesLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumSecondsLeft": "{count} से॰ शेष",
+  "@albumSecondsLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumProgressLabel": "{total} में से ट्रैक {position}",
+  "@albumProgressLabel": {
+    "placeholders": {
+      "position": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
   "visibleTracks": "{visible} का {total} ट्रैक दिखा रहा है।",
   "@visibleTracks": {
     "placeholders": {
@@ -833,6 +894,18 @@
       "artist": {
         "type": "String"
       }
+    }
+  },
+  "queueRemoved": "कतार से हटाया गया: {title}",
+  "@queueRemoved": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "queueRemoving": "8 सेकंड में हटेगा: {title}",
+  "@queueRemoving": {
+    "placeholders": {
+      "title": { "type": "String" }
     }
   },
   "removeFromQueue": "queue से {title} निकालें",

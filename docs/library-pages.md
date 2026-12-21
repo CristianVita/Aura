@@ -23,6 +23,10 @@ Album browsing includes an instant search by album or artist; the query remains 
 
 Track lists in Collection and album/artist/genre details have a persistent track-sort preference: library order, title, metadata year, artist, album, genre or duration. Sorting is a view operation and does not reorder existing playback queues, personal albums, playlists, source files or server data. The order is ascending; missing values go last and ties preserve the current order. If rating order is enabled, it remains the primary sort and the chosen metadata field breaks ties. The preference is included when the user opts to restore settings.
 
+Album details also offer **Disc and track number**. This option uses the effective Aura metadata and takes precedence over rating order. Numbered tracks sort by disc and then track number. A missing disc number is treated as disc 1. Unnumbered tracks follow in their existing relative order. The album option is saved separately from the general track sort and applies to new playback started from the album list.
+
+With this sort active, each numbered track shows its number beside the title. When a disc above 1 is present, headings mark the start of each numbered disc and a separate **Tracks without a number** section keeps unnumbered tracks out of the last disc. Use the play button on a disc heading to replace the queue with the visible numbered tracks on that disc, starting with the first. Tapping a track still starts playback in the full filtered album. Changing the sort hides the numbers, headings and disc controls.
+
 Year values come from Android MediaStore, the Windows metadata reader and Navidrome's song year (falling back to the album year). The year tag is not guaranteed to be the original release date. Local caches created before year support require a rescan; Navidrome cached rows need a source refresh. Downloaded records from older versions can still be played and report an unknown year until re-downloaded. Android below 11 still lacks local genre support. All server access used for scanning is read-only.
 
 ## Smart playlists

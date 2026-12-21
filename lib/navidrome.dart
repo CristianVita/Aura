@@ -11,6 +11,27 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
+String _albumArtist(Map<dynamic, dynamic> song, Map<dynamic, dynamic> album) {
+  final artists = song['albumArtists'];
+  return [
+            song['displayAlbumArtist'],
+            song['albumArtist'],
+            if (artists is List)
+              artists
+                  .whereType<Map>()
+                  .map((artist) => artist['name'])
+                  .whereType<String>()
+                  .where((name) => name.trim().isNotEmpty)
+                  .join(', '),
+            album['displayArtist'],
+            album['artist'],
+          ]
+          .whereType<String>()
+          .where((name) => name.trim().isNotEmpty)
+          .firstOrNull ??
+      '';
+}
+
 class NavidromeException implements Exception {
   const NavidromeException(this.message);
   final String message;
@@ -210,10 +231,14 @@ class NavidromeClient {
             'title': song['title'] as String? ?? '',
             'artist': song['artist'] as String? ?? '',
             'album': song['album'] as String? ?? album['name'] as String? ?? '',
+            'albumId': id,
+            'albumArtist': _albumArtist(song, album),
             'genre': song['genre'] as String? ?? '',
             'year': metadataYear(song['year']) != 0
                 ? metadataYear(song['year'])
                 : metadataYear(album['year']),
+            'trackNumber': metadataIndex(song['track']),
+            'discNumber': metadataIndex(song['discNumber']),
             'coverId':
                 song['coverArt'] as String? ??
                 album['coverArt'] as String? ??

@@ -64,6 +64,7 @@ http.Client libraryClient({bool fail = false, List<Uri>? requests}) =>
         return response({
           'album': {
             'name': 'Album',
+            'artist': 'Album-level artist',
             'year': 1998,
             'coverArt': 'cover-id',
             'song': [
@@ -72,6 +73,11 @@ http.Client libraryClient({bool fail = false, List<Uri>? requests}) =>
                 'title': query['id'],
                 'artist': 'Artist',
                 'genre': 'Metal',
+                'track': 7,
+                if (query['id'] == 'album-0') ...{
+                  'displayAlbumArtist': 'Song-level album artist',
+                  'discNumber': 2,
+                },
                 'year': query['id'] == 'album-0' ? 2004 : 0,
                 'duration': 123.5,
                 if (query['id'] == 'album-0')
@@ -204,10 +210,16 @@ void main() {
     final rows = await client.scan();
     expect(rows, hasLength(2));
     expect(rows.first['durationMs'], 123500);
+    expect(rows.first['albumId'], 'album-0');
     expect(rows.first['coverId'], 'cover-id');
     expect(rows.first['genre'], 'Metal');
     expect(rows.first['year'], 2004);
     expect(rows.last['year'], 1998);
+    expect(rows.first['albumArtist'], 'Song-level album artist');
+    expect(rows.last['albumArtist'], 'Album-level artist');
+    expect(rows.first['trackNumber'], 7);
+    expect(rows.first['discNumber'], 2);
+    expect(rows.last['discNumber'], 0);
     expect(rows.first['replayGain'], {
       'trackGain': -5.2,
       'albumGain': -6,

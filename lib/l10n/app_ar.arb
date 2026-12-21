@@ -7,6 +7,33 @@
   "playerCircles": "دوائر",
   "playerBar": "شريط موحّد",
   "playerSingleRow": "صف واحد",
+  "playOnlyDisc": "تشغيل القرص {number} فقط",
+  "@playOnlyDisc": {"placeholders": {"number": {"type": "String"}}},
+  "albumDiscHeading": "القرص {number}",
+  "@albumDiscHeading": {"placeholders": {"number": {"type": "String"}}},
+  "albumUnnumberedTracks": "مقاطع بلا رقم",
+  "trackSortAlbumOrder": "رقم القرص والمقطع",
+  "metadataEditInformation": "تعديل معلومات المقطع",
+  "metadataMoreInformation": "مزيد من المعلومات",
+  "metadataAlbumArtist": "فنان الألبوم",
+  "metadataTrackNumber": "رقم المقطع",
+  "metadataDiscNumber": "رقم القرص",
+  "metadataLocalEditNotice": "تُطبَّق التغييرات في Aura فقط. يستخدم الحقل الفارغ القيمة الأصلية.",
+  "metadataNumberRange": "أدخل رقمًا من 1 إلى 9999.",
+  "@metadataOriginalValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "@metadataAuraValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "metadataOriginalValue": "الأصلي · {value}",
+  "metadataAuraValue": "المحفوظ في Aura · {value}",
+  "metadataMissingValue": "غير محدد",
+  "metadataRestoreOriginal": "استعادة الأصلي",
   "metadataConnectAcoustId": "ربط حساب AcoustID",
   "metadataAcoustIdKey": "مفتاح حساب AcoustID",
   "metadataFindInformation": "العثور على معلومات المقطع",
@@ -118,6 +145,17 @@
   "playbackCacheTitle": "Automatic playback cache",
   "playbackCacheDescription": "يخزن Aura حتى 2 GB من مقاطع Navidrome التي استلمها كاملة أثناء التشغيل. تُزال النسخ الأقدم تلقائيًا. قد يوقف الانتقال داخل المقطع أو انقطاع التشغيل التخزين المؤقت. التنزيلات اليدوية منفصلة. يمكن استخدام بيانات الهاتف. أعد تحميل قائمة التشغيل لتطبيق التغيير. عند الإيقاف تبقى النسخ المخزنة.",
   "offlineMediaTracks": "المقاطع المُنزّلة",
+  "playOfflineAlbum": "تشغيل الألبوم دون اتصال",
+  "offlineLastCheck": "آخر تحقق كامل",
+  "offlineQuickCheck": "تحقق سريع",
+  "offlineCheckNew": "تحقق من الملفات الجديدة والمعدّلة",
+  "offlineNoChanges": "لا توجد ملفات جديدة أو معدّلة",
+  "offlineCheckChanged": "تغيّرت التنزيلات منذ آخر تحقق.",
+  "offlineCheckAll": "التحقق من جميع التنزيلات",
+  "offlineCheckOk": "جميع الملفات سليمة",
+  "offlineReviewTracks": "عرض المقاطع",
+  "offlineUnavailableCopies": "نسخ غير متاحة دون اتصال",
+  "offlineGroupAlbums": "تجميع حسب الألبوم",
   "offlineMediaSize": "حجم الصوت",
   "offlineMediaDescription": "تُحتسب الملفات الصوتية المسجّلة ذات الحجم المتوقع. لا تشمل الأغلفة أو الملفات المؤقتة. يتم فحص السلامة قبل التشغيل.",
   "offlineMediaManage": "إدارة الملفات دون اتصال",
@@ -487,6 +525,10 @@
   "uiRepeatCurrentTrack": "المسار الحالي",
   "uiShuffleOn": "اشرب",
   "uiShuffleOff": "اصرخ",
+  "queueSearchHint": "العنوان أو الفنان",
+  "previousQueueMatch": "النتيجة السابقة",
+  "nextQueueMatch": "النتيجة التالية",
+  "returnToCurrentTrack": "العودة إلى المقطع الحالي",
   "uiCloseQueue": "اقترب",
   "uiShuffledOrderTurnOffShuffleToReorder": "طلب مقزز، أطفئ الشوفان إلى إعادة التموين",
   "uiDragTheHandleToChangeTheOrder": "اسحب المقبض لتغيير الطلب",
@@ -800,6 +842,25 @@
       }
     }
   },
+  "albumMinutesLeft": "متبقي {count} د",
+  "@albumMinutesLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumSecondsLeft": "متبقي {count} ث",
+  "@albumSecondsLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumProgressLabel": "المقطع {position} من {total}",
+  "@albumProgressLabel": {
+    "placeholders": {
+      "position": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
   "visibleTracks": "تظهر {visible} من {total} المسارات.",
   "@visibleTracks": {
     "placeholders": {
@@ -833,6 +894,18 @@
       "artist": {
         "type": "String"
       }
+    }
+  },
+  "queueRemoved": "تمت إزالة {title} من قائمة الانتظار",
+  "@queueRemoved": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "queueRemoving": "ستتم إزالة {title} خلال 8 ثوانٍ",
+  "@queueRemoving": {
+    "placeholders": {
+      "title": { "type": "String" }
     }
   },
   "removeFromQueue": "إزالة {title} من قائمة الانتظار",

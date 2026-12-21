@@ -12,12 +12,14 @@ import 'package:just_audio/just_audio.dart';
 import 'audio_features.dart';
 import 'audio_library.dart';
 import 'audio_sources.dart';
+import 'album_progress.dart';
 import 'audio_track.dart';
 import 'cached_playback_source.dart';
 import 'car_media_catalog.dart';
 import 'communication_pause.dart';
 import 'offline_storage.dart';
 import 'playback_cache.dart';
+import 'queue_removal.dart';
 import 'playback_prefetch.dart';
 import 'replay_gain.dart';
 import 'replay_gain_reader.dart';
@@ -140,12 +142,19 @@ class AuraAudioRuntime {
     );
   }
 
-  Future<void> loadQueue(List<AudioTrack> tracks, int index) {
+  Future<void> loadQueue(
+    List<AudioTrack> tracks,
+    int index, {
+    bool album = false,
+  }) {
     _cancelCommunicationResume();
     return runQueueOperation(() async {
       await player.pause();
+      final sources = await sourcesForQueue(tracks);
+      if (album) markAlbumSources(sources);
       await player.setAudioSources(
-        await sourcesForQueue(tracks),
+        sources,
+        shuffleOrder: QueueShuffleOrder(),
         initialIndex: index,
         initialPosition: Duration.zero,
       );
@@ -170,6 +179,38 @@ class AuraAudioRuntime {
       await player.setAudioSource(
         AudioSource.uri(local, tag: track.toMediaItem()),
       );
+    });
+  }
+
+  /// Only verified local files enter this queue, even when streaming is possible.
+  /// Returns the skipped tracks so the user can choose whether to recover them.
+  Future<List<AudioTrack>> loadOfflineAlbum(
+    List<AudioTrack> tracks,
+    OfflineStorage downloads,
+  ) {
+    return runQueueOperation(() async {
+      final sources = <AudioSource>[];
+      final skipped = <AudioTrack>[];
+      for (final track in tracks) {
+        final local = await downloads.localUri(track.uri);
+        if (local == null || !local.isScheme('file')) {
+          skipped.add(track);
+          continue;
+        }
+        sources.add(AudioSource.uri(local, tag: track.toMediaItem()));
+      }
+      if (sources.isEmpty) return skipped;
+      markAlbumSources(sources);
+      _cancelCommunicationResume();
+      await player.pause();
+      if (player.shuffleModeEnabled) await player.setShuffleModeEnabled(false);
+      await player.setAudioSources(
+        sources,
+        shuffleOrder: QueueShuffleOrder(),
+        initialIndex: 0,
+        initialPosition: Duration.zero,
+      );
+      return skipped;
     });
   }
 

@@ -7,6 +7,33 @@
   "playerCircles": "Koła",
   "playerBar": "Wspólny pasek",
   "playerSingleRow": "Jeden rząd",
+  "playOnlyDisc": "Odtwórz tylko płytę {number}",
+  "@playOnlyDisc": {"placeholders": {"number": {"type": "String"}}},
+  "albumDiscHeading": "Płyta {number}",
+  "@albumDiscHeading": {"placeholders": {"number": {"type": "String"}}},
+  "albumUnnumberedTracks": "Utwory bez numeru",
+  "trackSortAlbumOrder": "Numer płyty i utworu",
+  "metadataEditInformation": "Edytuj informacje o utworze",
+  "metadataMoreInformation": "Więcej informacji",
+  "metadataAlbumArtist": "Wykonawca albumu",
+  "metadataTrackNumber": "Numer utworu",
+  "metadataDiscNumber": "Numer płyty",
+  "metadataLocalEditNotice": "Zmiany obowiązują tylko w Aura. Puste pole używa wartości oryginalnej.",
+  "metadataNumberRange": "Wprowadź liczbę od 1 do 9999.",
+  "@metadataOriginalValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "@metadataAuraValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "metadataOriginalValue": "Oryginał · {value}",
+  "metadataAuraValue": "Zapisano w Aura · {value}",
+  "metadataMissingValue": "Nie podano",
+  "metadataRestoreOriginal": "Przywróć oryginał",
   "metadataConnectAcoustId": "Połącz konto AcoustID",
   "metadataAcoustIdKey": "Klucz konta AcoustID",
   "metadataFindInformation": "Znajdź informacje o utworze",
@@ -118,6 +145,17 @@
   "playbackCacheTitle": "Automatic playback cache",
   "playbackCacheDescription": "Aura buforuje do 2 GB utworów Navidrome odebranych w całości podczas odtwarzania. Najstarsze kopie są usuwane automatycznie. Przewijanie lub przerwanie może uniemożliwić zapis. Pobieranie ręczne pozostaje osobne. Możliwe jest użycie danych mobilnych. Przeładuj kolejkę, aby zastosować zmiany. Wyłączenie funkcji zachowuje kopie.",
   "offlineMediaTracks": "Pobrane utwory",
+  "playOfflineAlbum": "Odtwórz album offline",
+  "offlineLastCheck": "Ostatnie pełne sprawdzenie",
+  "offlineQuickCheck": "Szybkie sprawdzenie",
+  "offlineCheckNew": "Sprawdź nowe i zmienione pliki",
+  "offlineNoChanges": "Brak nowych lub zmienionych plików",
+  "offlineCheckChanged": "Pobrane pliki zmieniły się od ostatniego sprawdzenia.",
+  "offlineCheckAll": "Sprawdź wszystkie pobrane pliki",
+  "offlineCheckOk": "Wszystkie pliki są poprawne",
+  "offlineReviewTracks": "Pokaż utwory",
+  "offlineUnavailableCopies": "Niedostępne kopie offline",
+  "offlineGroupAlbums": "Grupuj według albumu",
   "offlineMediaSize": "Rozmiar plików audio",
   "offlineMediaDescription": "Zlicza zapisane pliki audio o oczekiwanym rozmiarze. Okładki i pliki tymczasowe są pomijane. Integralność jest sprawdzana przed odtwarzaniem.",
   "offlineMediaManage": "Zarządzaj plikami offline",
@@ -487,6 +525,10 @@
   "uiRepeatCurrentTrack": "Powtórz bieżącą ścieżkę",
   "uiShuffleOn": "Losowanie włączone",
   "uiShuffleOff": "Losowanie wyłączone",
+  "queueSearchHint": "Tytuł lub wykonawca",
+  "previousQueueMatch": "Poprzedni wynik",
+  "nextQueueMatch": "Następny wynik",
+  "returnToCurrentTrack": "Wróć do bieżącego utworu",
   "uiCloseQueue": "Zamknij kolejkę",
   "uiShuffledOrderTurnOffShuffleToReorder": "Shuffled zamówienia. Wyłącz shuffle do ponownego zamówienia.",
   "uiDragTheHandleToChangeTheOrder": "Przeciągnij uchwyt, aby zmienić zamówienie.",
@@ -800,6 +842,25 @@
       }
     }
   },
+  "albumMinutesLeft": "Pozostało {count} min",
+  "@albumMinutesLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumSecondsLeft": "Pozostało {count} s",
+  "@albumSecondsLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumProgressLabel": "Utwór {position} z {total}",
+  "@albumProgressLabel": {
+    "placeholders": {
+      "position": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
   "visibleTracks": "Pokazuję {visible} z {total} utworów.",
   "@visibleTracks": {
     "placeholders": {
@@ -833,6 +894,18 @@
       "artist": {
         "type": "String"
       }
+    }
+  },
+  "queueRemoved": "Usunięto z kolejki: {title}",
+  "@queueRemoved": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "queueRemoving": "Usunięcie za 8 sekund: {title}",
+  "@queueRemoving": {
+    "placeholders": {
+      "title": { "type": "String" }
     }
   },
   "removeFromQueue": "Usuń {title} z kolejki",

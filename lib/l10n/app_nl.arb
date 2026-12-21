@@ -7,6 +7,33 @@
   "playerCircles": "Cirkels",
   "playerBar": "Eén balk",
   "playerSingleRow": "Eén rij",
+  "playOnlyDisc": "Alleen schijf {number} afspelen",
+  "@playOnlyDisc": {"placeholders": {"number": {"type": "String"}}},
+  "albumDiscHeading": "Schijf {number}",
+  "@albumDiscHeading": {"placeholders": {"number": {"type": "String"}}},
+  "albumUnnumberedTracks": "Nummers zonder tracknummer",
+  "trackSortAlbumOrder": "Schijf- en tracknummer",
+  "metadataEditInformation": "Nummerinformatie bewerken",
+  "metadataMoreInformation": "Meer informatie",
+  "metadataAlbumArtist": "Albumartiest",
+  "metadataTrackNumber": "Nummer op album",
+  "metadataDiscNumber": "Schijfnummer",
+  "metadataLocalEditNotice": "Wijzigingen gelden alleen in Aura. Een leeg veld gebruikt de oorspronkelijke waarde.",
+  "metadataNumberRange": "Voer een getal tussen 1 en 9999 in.",
+  "@metadataOriginalValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "@metadataAuraValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "metadataOriginalValue": "Origineel · {value}",
+  "metadataAuraValue": "Opgeslagen in Aura · {value}",
+  "metadataMissingValue": "Niet opgegeven",
+  "metadataRestoreOriginal": "Origineel herstellen",
   "metadataConnectAcoustId": "AcoustID-account koppelen",
   "metadataAcoustIdKey": "AcoustID-accountsleutel",
   "metadataFindInformation": "Nummerinformatie zoeken",
@@ -118,6 +145,17 @@
   "playbackCacheTitle": "Automatic playback cache",
   "playbackCacheDescription": "Aura bewaart tot 2 GB aan Navidrome-nummers die volledig zijn ontvangen tijdens het afspelen. De oudste kopieën worden automatisch gewist. Doorspoelen of een onderbreking kan het cachen verhinderen. Handmatige downloads blijven apart. De afspeelverbinding kan mobiele data gebruiken. Herlaad de wachtrij om wijzigingen toe te passen. Bij uitschakelen blijven kopieën bewaard.",
   "offlineMediaTracks": "Gedownloade nummers",
+  "playOfflineAlbum": "Album offline afspelen",
+  "offlineLastCheck": "Laatste volledige controle",
+  "offlineQuickCheck": "Snelle controle",
+  "offlineCheckNew": "Nieuwe en gewijzigde bestanden controleren",
+  "offlineNoChanges": "Geen nieuwe of gewijzigde bestanden",
+  "offlineCheckChanged": "De downloads zijn sinds de controle gewijzigd.",
+  "offlineCheckAll": "Alle downloads controleren",
+  "offlineCheckOk": "Alle bestanden zijn in orde",
+  "offlineReviewTracks": "Nummers bekijken",
+  "offlineUnavailableCopies": "Offline kopieën niet beschikbaar",
+  "offlineGroupAlbums": "Groeperen op album",
   "offlineMediaSize": "Audiogrootte",
   "offlineMediaDescription": "Telt geregistreerde audiobestanden met de verwachte grootte. Hoezen en tijdelijke bestanden tellen niet mee. De integriteit wordt vóór het afspelen gecontroleerd.",
   "offlineMediaManage": "Offline bestanden beheren",
@@ -487,6 +525,10 @@
   "uiRepeatCurrentTrack": "Huidige track herhalen",
   "uiShuffleOn": "Shuffle on",
   "uiShuffleOff": "Schudden",
+  "queueSearchHint": "Titel of artiest",
+  "previousQueueMatch": "Vorig resultaat",
+  "nextQueueMatch": "Volgend resultaat",
+  "returnToCurrentTrack": "Terug naar het huidige nummer",
   "uiCloseQueue": "Wachtrij sluiten",
   "uiShuffledOrderTurnOffShuffleToReorder": "Schakel shuffle uit om te herschikken.",
   "uiDragTheHandleToChangeTheOrder": "Sleep het handvat om de volgorde te wijzigen.",
@@ -800,6 +842,25 @@
       }
     }
   },
+  "albumMinutesLeft": "Nog {count} min",
+  "@albumMinutesLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumSecondsLeft": "Nog {count} s",
+  "@albumSecondsLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumProgressLabel": "Nummer {position} van {total}",
+  "@albumProgressLabel": {
+    "placeholders": {
+      "position": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
   "visibleTracks": "Toont {visible} van {total} sporen.",
   "@visibleTracks": {
     "placeholders": {
@@ -833,6 +894,18 @@
       "artist": {
         "type": "String"
       }
+    }
+  },
+  "queueRemoved": "Uit de wachtrij verwijderd: {title}",
+  "@queueRemoved": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "queueRemoving": "Wordt over 8 seconden verwijderd: {title}",
+  "@queueRemoving": {
+    "placeholders": {
+      "title": { "type": "String" }
     }
   },
   "removeFromQueue": "{title} uit de wachtrij verwijderen",

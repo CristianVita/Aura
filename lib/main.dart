@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'album_progress.dart';
 import 'audio_runtime.dart';
 import 'app_theme.dart';
 import 'app_language.dart';
@@ -51,6 +52,7 @@ import 'track_artwork.dart';
 import 'artwork_cache_settings.dart';
 import 'track_sort_control.dart';
 import 'metadata_lookup_screen.dart';
+import 'track_metadata_corrections.dart';
 import 'album_cover_ui.dart';
 import 'album_artwork.dart';
 import 'personal_albums.dart';
@@ -422,6 +424,7 @@ class _PlayerShellState extends State<PlayerShell> {
         builder: (_) => OfflineDownloadsScreen(
           store: AudioLibrary.offline,
           onPlay: _playOfflineTrack,
+          onPlayAlbum: _playOfflineAlbum,
           removalState: _audioRuntime.offlineRemovalState,
           delete: _deleteOfflineDownload,
           playerBar: _routePlayerBar(),
@@ -691,12 +694,16 @@ class _PlayerShellState extends State<PlayerShell> {
     return track == null ? null : _audioRuntime.store.data.displayTrack(track);
   }
 
-  Future<void> _playQueue(List<AudioTrack> queue, int index) async {
+  Future<void> _playQueue(
+    List<AudioTrack> queue,
+    int index, {
+    bool album = false,
+  }) async {
     if (queue.isEmpty || index < 0 || index >= queue.length) return;
     FocusManager.instance.primaryFocus?.unfocus();
     _memoryController.beginQueueChange();
     try {
-      await _audioRuntime.loadQueue(queue, index);
+      await _audioRuntime.loadQueue(queue, index, album: album);
       _memoryController.endQueueChange();
       await _memoryController.flush();
       await _audioRuntime.play();
@@ -726,6 +733,25 @@ class _PlayerShellState extends State<PlayerShell> {
             (audioTrackOf(source)?.uri.startsWith('aura://navidrome/') ??
                 false),
       );
+
+  Future<List<AudioTrack>> _playOfflineAlbum(List<AudioTrack> tracks) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    _memoryController.beginQueueChange();
+    final List<AudioTrack> skipped;
+    try {
+      skipped = await _audioRuntime.loadOfflineAlbum(
+        tracks,
+        AudioLibrary.offline,
+      );
+    } finally {
+      _memoryController.endQueueChange();
+    }
+    if (skipped.length < tracks.length) {
+      await _memoryController.flush();
+      await _audioRuntime.play();
+    }
+    return skipped;
+  }
 
   Future<void> _playOfflineTrack(
     AudioTrack track,
@@ -1089,6 +1115,8 @@ class _PlayerShellState extends State<PlayerShell> {
           groupFilter: _groupFilter,
           onOpenGroup: (group) => setState(() => _groupFilter = group),
           onBackToGroups: () => setState(() => _groupFilter = null),
+          onAlbumSelected: (tracks, index) =>
+              _playQueue(tracks, index, album: true),
           onTrackSelected: _playQueue,
         );
       case 2:
@@ -1760,6 +1788,7 @@ class _CollectionScreen extends StatelessWidget {
     required this.groupFilter,
     required this.onOpenGroup,
     required this.onBackToGroups,
+    required this.onAlbumSelected,
     required this.onTrackSelected,
     required this.hasHiddenTracks,
     required this.onFilters,
@@ -1778,6 +1807,7 @@ class _CollectionScreen extends StatelessWidget {
   final String? groupFilter;
   final ValueChanged<String> onOpenGroup;
   final VoidCallback onBackToGroups;
+  final _TrackSelection onAlbumSelected;
   final _TrackSelection onTrackSelected;
 
   @override
@@ -1812,7 +1842,7 @@ class _CollectionScreen extends StatelessWidget {
             albumId: id,
             store: store,
             tracks: albumTracks,
-            onPlay: onTrackSelected,
+            onPlay: onAlbumSelected,
             playerBar: playerBar(),
           ),
         ),
@@ -1857,13 +1887,17 @@ class _CollectionScreen extends StatelessWidget {
           : left.compareTo(right);
     }
 
+    final inAlbum = mode == _LibraryMode.albums && groupFilter != null;
+    final sort = saved.libraryPages.trackSortFor(inAlbum: inAlbum);
     final filteredTracks = sortLibraryTracks(
       unsortedTracks,
-      saved.libraryPages.trackSort,
+      sort,
       primary: saved.ratingOrder == RatingOrder.original
           ? null
           : compareRatings,
     );
+    final numbered = inAlbum && sort == TrackSort.albumOrder;
+    final showDiscs = numbered && filteredTracks.any((t) => t.discNumber > 1);
     final showGroups = mode != _LibraryMode.songs && groupFilter == null;
     final groups = <String, List<AudioTrack>>{};
     if (showGroups) {
@@ -1987,7 +2021,7 @@ class _CollectionScreen extends StatelessWidget {
               if (!showGroups)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(22, 8, 22, 14),
-                  child: TrackSortControl(store: store),
+                  child: TrackSortControl(store: store, inAlbum: inAlbum),
                 ),
             ],
           ),
@@ -2019,17 +2053,83 @@ class _CollectionScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 18),
               itemCount: filteredTracks.length,
               separatorBuilder: (context, index) => const SizedBox(height: 2),
-              itemBuilder: (context, index) => _AudioTrackTile(
-                track: filteredTracks[index],
-                onTap: () => onTrackSelected(filteredTracks, index),
-              ),
+              itemBuilder: (context, index) {
+                final track = filteredTracks[index];
+                final tile = _AudioTrackTile(
+                  track: track,
+                  showTrackNumber: numbered,
+                  onTap: () => (inAlbum ? onAlbumSelected : onTrackSelected)(
+                    filteredTracks,
+                    index,
+                  ),
+                );
+                if (!showDiscs) return tile;
+                final disc = albumDiscSection(track);
+                if (index > 0 &&
+                    albumDiscSection(filteredTracks[index - 1]) == disc) {
+                  return tile;
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        12,
+                        index == 0 ? 8 : 18,
+                        12,
+                        8,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Semantics(
+                              header: true,
+                              child: Text(
+                                disc == null
+                                    ? context.appStrings.albumUnnumberedTracks
+                                    : context.appStrings.albumDiscHeading(
+                                        context.number(disc),
+                                      ),
+                                key: ValueKey(
+                                  disc == null
+                                      ? 'album-unnumbered'
+                                      : 'album-disc-$disc',
+                                ),
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                            ),
+                          ),
+                          if (disc != null)
+                            IconButton(
+                              tooltip: context.appStrings.playOnlyDisc(
+                                context.number(disc),
+                              ),
+                              icon: const Icon(Icons.play_arrow_rounded),
+                              onPressed: () => onAlbumSelected(
+                                albumDiscQueue(filteredTracks, disc),
+                                0,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    tile,
+                  ],
+                );
+              },
             ),
     );
   }
 }
 
 class _AudioTrackTile extends StatelessWidget {
-  const _AudioTrackTile({required this.track, required this.onTap});
+  const _AudioTrackTile({
+    required this.track,
+    required this.onTap,
+    this.showTrackNumber = false,
+  });
+
+  final bool showTrackNumber;
 
   final AudioTrack track;
   final VoidCallback onTap;
@@ -2037,6 +2137,15 @@ class _AudioTrackTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final seconds = track.durationMs ~/ 1000;
+    final title = Text(
+      track.displayTitle,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: const TextStyle(fontWeight: FontWeight.w600),
+    );
+    final number = showTrackNumber && track.trackNumber > 0
+        ? context.number(track.trackNumber)
+        : null;
     final duration =
         '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
     final details = [
@@ -2058,12 +2167,21 @@ class _AudioTrackTile extends StatelessWidget {
           album: track.artworkAlbum,
           size: 46,
         ),
-        title: Text(
-          track.displayTitle,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
+        title: number == null
+            ? title
+            : Row(
+                children: [
+                  Text(
+                    number,
+                    key: ValueKey(('album-track-number', track.uri)),
+                    semanticsLabel:
+                        '${context.appStrings.metadataTrackNumber} $number',
+                    style: TextStyle(color: context.auraMuted),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(child: title),
+                ],
+              ),
         subtitle: Row(
           children: [
             Expanded(
@@ -2149,108 +2267,141 @@ Future<void> _showTrackDetails(BuildContext context, AudioTrack track) {
     context: context,
     isScrollControlled: true,
     backgroundColor: context.auraSurface,
-    builder: (context) => SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    context.appStrings.uiTrackInformation,
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+    builder: (context) {
+      final saved = SavedMusicScope.of(context);
+      final displayed = saved.data.displayTrack(track);
+      return SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 22, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      context.appStrings.uiTrackInformation,
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
-                ),
-                IconButton(
-                  tooltip: context.appStrings.uiClose,
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Text(
-              track.displayTitle,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 12),
-            TextButton.icon(
-              key: const ValueKey('online-metadata-action'),
-              icon: const Icon(Icons.travel_explore_rounded),
-              label: Text(context.appStrings.metadataFindInformation),
-              onPressed: () {
-                final navigator = Navigator.of(context);
-                navigator.pop();
-                navigator.push<void>(
-                  MaterialPageRoute(
-                    builder: (_) => MetadataLookupScreen(track: track),
+                  IconButton(
+                    tooltip: context.appStrings.uiClose,
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close_rounded),
                   ),
-                );
-              },
-            ),
-            if (rename != null &&
-                ((AudioLibrary.isWindows &&
-                        Uri.tryParse(track.uri)?.scheme == 'file') ||
-                    (!kIsWeb &&
-                        defaultTargetPlatform == TargetPlatform.android &&
-                        Uri.tryParse(track.uri)?.scheme == 'content')))
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                displayed.displayTitle,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 12),
               TextButton.icon(
-                key: const ValueKey('rename-audio-file'),
-                icon: const Icon(Icons.drive_file_rename_outline),
-                label: Text(context.appStrings.renameFileTitle),
+                key: const ValueKey('edit-metadata-action'),
+                icon: const Icon(Icons.edit_outlined),
+                label: Text(context.appStrings.metadataEditInformation),
+                onPressed: !saved.ready
+                    ? null
+                    : () {
+                        final navigator = Navigator.of(context);
+                        navigator.pop();
+                        navigator.push<void>(
+                          MaterialPageRoute(
+                            builder: (_) => TrackMetadataEditScreen(
+                              track: track,
+                              store: saved,
+                            ),
+                          ),
+                        );
+                      },
+              ),
+              TextButton.icon(
+                key: const ValueKey('online-metadata-action'),
+                icon: const Icon(Icons.travel_explore_rounded),
+                label: Text(context.appStrings.metadataFindInformation),
                 onPressed: () {
-                  Navigator.pop(context);
-                  unawaited(rename.onRename(track));
+                  final navigator = Navigator.of(context);
+                  navigator.pop();
+                  navigator.push<void>(
+                    MaterialPageRoute(
+                      builder: (_) => MetadataLookupScreen(track: displayed),
+                    ),
+                  );
                 },
               ),
-            if (Uri.tryParse(track.uri)?.scheme == 'aura')
-              OfflineTrackAction(
-                store: AudioLibrary.offline,
-                track: track,
-                onChanged: rename?.onOfflineChanged,
-                removalState: rename?.offlineRemovalState,
-                delete: rename?.deleteOffline,
-              ),
-            Center(
-              child: TrackRating(key: ValueKey(track.uri), uri: track.uri),
-            ),
-            for (final detail in [
-              (context.appStrings.uiArtist, track.displayArtist),
-              (
-                context.appStrings.uiAlbum,
-                track.album.isEmpty
-                    ? context.appStrings.uiUnknownAlbum
-                    : track.album,
-              ),
-              (context.appStrings.uiDuration, duration),
-              (
-                context.appStrings.uiFolder,
-                track.folder.isEmpty
-                    ? context.appStrings.uiUnknownFolder
-                    : track.folder,
-              ),
-            ])
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 9),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      detail.$1,
-                      style: TextStyle(color: context.auraMuted, fontSize: 12),
-                    ),
-                    const SizedBox(height: 4),
-                    SelectableText(detail.$2),
-                  ],
+              TrackMetadataCorrections(track: track),
+              if (rename != null &&
+                  ((AudioLibrary.isWindows &&
+                          Uri.tryParse(track.uri)?.scheme == 'file') ||
+                      (!kIsWeb &&
+                          defaultTargetPlatform == TargetPlatform.android &&
+                          Uri.tryParse(track.uri)?.scheme == 'content')))
+                TextButton.icon(
+                  key: const ValueKey('rename-audio-file'),
+                  icon: const Icon(Icons.drive_file_rename_outline),
+                  label: Text(context.appStrings.renameFileTitle),
+                  onPressed: () {
+                    Navigator.pop(context);
+                    unawaited(rename.onRename(track));
+                  },
                 ),
+              if (Uri.tryParse(track.uri)?.scheme == 'aura')
+                OfflineTrackAction(
+                  store: AudioLibrary.offline,
+                  track: track,
+                  onChanged: rename?.onOfflineChanged,
+                  removalState: rename?.offlineRemovalState,
+                  delete: rename?.deleteOffline,
+                ),
+              Center(
+                child: TrackRating(key: ValueKey(track.uri), uri: track.uri),
               ),
-          ],
+              for (final detail in [
+                (context.appStrings.uiArtist, displayed.displayArtist),
+                (
+                  context.appStrings.uiAlbum,
+                  displayed.album.isEmpty
+                      ? context.appStrings.uiUnknownAlbum
+                      : displayed.album,
+                ),
+                (context.appStrings.uiDuration, duration),
+                (
+                  context.appStrings.uiFolder,
+                  track.folder.isEmpty
+                      ? context.appStrings.uiUnknownFolder
+                      : track.folder,
+                ),
+              ])
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        detail.$1,
+                        style: TextStyle(
+                          color: context.auraMuted,
+                          fontSize: 12,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      SelectableText(detail.$2),
+                    ],
+                  ),
+                ),
+            ],
+          ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }
 
@@ -2308,6 +2459,68 @@ class _MiniPlayer extends StatelessWidget {
   }
 }
 
+class _AlbumProgressLabel extends StatelessWidget {
+  const _AlbumProgressLabel({
+    required this.player,
+    required this.progress,
+    required this.time,
+  });
+  final AudioPlayer player;
+  final ({int position, int total}) progress;
+  final AlbumTime? time;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = context.appStrings;
+    final label = strings.albumProgressLabel(
+      context.number(progress.position),
+      context.number(progress.total),
+    );
+    Widget display(String? remaining) => Tooltip(
+      message: strings.playQueueCount(progress.total),
+      child: TextButton.icon(
+        key: const ValueKey('now-playing-album-progress'),
+        onPressed: () => showPlaybackQueue(context, player),
+        style: TextButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        ),
+        icon: const Icon(Icons.queue_music_rounded, size: 18),
+        label: Text(remaining == null ? label : '$label · $remaining'),
+      ),
+    );
+    final estimate = time;
+    if (estimate == null) return display(null);
+    return StreamBuilder<double>(
+      stream: player.speedStream,
+      builder: (context, _) => StreamBuilder<Duration?>(
+        stream: player.durationStream,
+        builder: (context, _) {
+          final duration = player.duration;
+          final speed = player.speed;
+          int? remaining(Duration position) =>
+              estimate.secondsLeft(position, duration: duration, speed: speed);
+          return StreamBuilder<int?>(
+            stream: player.positionStream.map(remaining).distinct(),
+            initialData: remaining(player.position),
+            builder: (context, snapshot) {
+              final seconds = snapshot.connectionState == ConnectionState.active
+                  ? snapshot.data
+                  : remaining(player.position);
+              if (seconds == null) return display(null);
+              return display(
+                seconds <= 60
+                    ? strings.albumSecondsLeft(seconds)
+                    : strings.albumMinutesLeft((seconds + 59) ~/ 60),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
 class _NowPlayingSheet extends StatelessWidget {
   const _NowPlayingSheet({required this.player, required this.controls});
   final PlaybackSettingsController controls;
@@ -2345,6 +2558,8 @@ class _NowPlayingSheet extends StatelessWidget {
                 );
               }
               final features = SavedMusicScope.of(context).data.audioFeatures;
+              final sequence = snapshot.data ?? player.sequenceState;
+              final progress = albumProgress(sequence);
               final panel = Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
@@ -2384,13 +2599,33 @@ class _NowPlayingSheet extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: context.auraMuted, fontSize: 15),
                   ),
-                  if (track.album.isNotEmpty) ...[
+                  if (track.album.isNotEmpty || progress != null) ...[
                     const SizedBox(height: 5),
-                    Text(
-                      track.album,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: context.auraMuted, fontSize: 13),
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 4,
+                      runSpacing: 4,
+                      children: [
+                        if (track.album.isNotEmpty)
+                          Text(
+                            track.album,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: context.auraMuted,
+                              fontSize: 13,
+                            ),
+                          ),
+                        if (progress != null)
+                          _AlbumProgressLabel(
+                            player: player,
+                            progress: progress,
+                            time: AlbumTime.from(
+                              sequence,
+                              crossfadeSeconds: features.crossfadeSeconds,
+                            ),
+                          ),
+                      ],
                     ),
                   ],
                   if (features.showPlayerLyrics)

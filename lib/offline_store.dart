@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'audio_track.dart';
 import 'offline_storage.dart';
+import 'offline_check_report.dart';
 import 'download_network_policy.dart';
 import 'managed_storage_location.dart';
 
@@ -53,6 +54,8 @@ class OfflineStore extends OfflineStorage {
   bool get supportsMoving => _location.configFile != null;
   @override
   bool get moving => _location.moving;
+  @override
+  bool get updating => moving || _busy.isNotEmpty;
   @override
   bool busy(String uri) => moving || _busy.contains(uri);
   String _key(String uri) => sha256.convert(utf8.encode(uri)).toString();
@@ -184,8 +187,40 @@ class OfflineStore extends OfflineStorage {
     }
   }
 
+  // Keep the report private even if the user moves audio to removable storage.
+  Future<File> _reportFile() async =>
+      File(p.join((await _location.defaultDirectory()).path, 'last-check.v1'));
+
   @override
-  Future<List<Map<String, Object?>>> cachedTracks() async {
+  Future<OfflineCheckReport?> lastCheck() async {
+    try {
+      final file = await _reportFile();
+      return await file.exists()
+          ? OfflineCheckReport.decode(await file.readAsString())
+          : null;
+    } on FileSystemException {
+      return null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> saveCheck(OfflineCheckReport report) async {
+    final file = await _reportFile();
+    await file.parent.create(recursive: true);
+    final temp = File('${file.path}.tmp');
+    await temp.writeAsString(report.encode(), flush: true);
+    await temp.rename(file.path);
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> cachedTracks() => _readTracks(false);
+
+  @override
+  Future<List<Map<String, Object?>>> checkIndex() => _readTracks(true);
+
+  Future<List<Map<String, Object?>>> _readTracks(bool includeRevision) async {
     final root = await _root();
     final rows = <Map<String, Object?>>[];
     await for (final item in root.list(followLinks: false)) {
@@ -201,7 +236,20 @@ class OfflineStore extends OfflineStorage {
         if (p.basename(item.path) != '${_key(uri)}.json') continue;
         final row = await _read(uri, root);
         if (row == null) continue;
+        final stat = includeRevision
+            ? await File(p.join(root.path, row['file'] as String)).stat()
+            : null;
         rows.add({
+          if (stat != null)
+            'fileBytes': stat.type == FileSystemEntityType.notFound
+                ? 0
+                : stat.size,
+          if (stat != null)
+            'revision': [
+              row['file'],
+              stat.size,
+              stat.modified.microsecondsSinceEpoch,
+            ],
           for (final key in [
             'id',
             'uri',
@@ -217,6 +265,10 @@ class OfflineStore extends OfflineStorage {
           ])
             key: row[key],
           'year': metadataYear(row['year']),
+          'albumId': row['albumId'] is String ? row['albumId'] : '',
+          'albumArtist': row['albumArtist'] is String ? row['albumArtist'] : '',
+          'trackNumber': metadataIndex(row['trackNumber']),
+          'discNumber': metadataIndex(row['discNumber']),
           'replayGain': ?row['replayGain'],
         });
       } catch (_) {
@@ -427,10 +479,14 @@ class OfflineStore extends OfflineStorage {
         'id': track.id,
         'uri': track.uri,
         'title': track.title,
-        'artist': track.artist,
-        'album': track.album,
-        'genre': track.genre,
-        'year': metadataYear(track.year),
+        'artist': track.originalArtist,
+        'album': track.originalAlbum,
+        'albumId': track.albumId,
+        'albumArtist': track.originalAlbumArtist,
+        'genre': track.originalGenre,
+        'year': metadataYear(track.originalYear),
+        'trackNumber': metadataIndex(track.originalTrackNumber),
+        'discNumber': metadataIndex(track.originalDiscNumber),
         'replayGain': ?track.replayGain?.toJson(),
         'coverId': track.coverId,
         'folder': track.folder,

@@ -75,6 +75,13 @@ void main() {
         title: 'Chosen name',
         artist: 'Chosen artist',
         album: 'Chosen album',
+        additional: const {
+          TrackMetadataField.albumArtist: 'Album artist',
+          TrackMetadataField.genre: 'Jazz',
+          TrackMetadataField.year: '1997',
+          TrackMetadataField.trackNumber: '12',
+          TrackMetadataField.discNumber: '2',
+        },
       );
       final source = AudioSource.uri(
         Uri.parse(track.uri),
@@ -88,6 +95,12 @@ void main() {
       expect(restored.album, 'Chosen album');
       expect(restored.originalArtist, isEmpty);
       expect(restored.originalAlbum, isEmpty);
+      expect(restored.albumArtist, 'Album artist');
+      expect(restored.genre, 'Jazz');
+      expect(restored.year, 1997);
+      expect(restored.trackNumber, 12);
+      expect(restored.discNumber, 2);
+      expect(restored.originalMetadata(TrackMetadataField.year), isEmpty);
     },
   );
 

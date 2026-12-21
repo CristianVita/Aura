@@ -9,6 +9,9 @@ void main() {
     final saved = SavedMusicData(
       favorites: ['old'],
       ratings: {'old': 4.5},
+      additionalTrackMetadata: {
+        'old': {TrackMetadataField.discNumber: '2'},
+      },
       playlists: [
         MusicPlaylist(id: 'p', name: 'P', tracks: ['old', 'other']),
       ],
@@ -34,6 +37,10 @@ void main() {
     );
     expect(result.saved.favorites, {'new'});
     expect(result.saved.ratings, {'new': 4.5});
+    expect(
+      result.saved.trackMetadataOverride('new', TrackMetadataField.discNumber),
+      '2',
+    );
     expect(result.saved.playlists.single.tracks, ['new', 'other']);
     expect(result.memory.history.single.uri, 'new');
     expect(result.memory.history.single.playCount, 3);

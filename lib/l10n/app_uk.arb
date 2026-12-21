@@ -7,6 +7,33 @@
   "playerCircles": "Кола",
   "playerBar": "Єдина панель",
   "playerSingleRow": "Один рядок",
+  "playOnlyDisc": "Відтворити лише диск {number}",
+  "@playOnlyDisc": {"placeholders": {"number": {"type": "String"}}},
+  "albumDiscHeading": "Диск {number}",
+  "@albumDiscHeading": {"placeholders": {"number": {"type": "String"}}},
+  "albumUnnumberedTracks": "Треки без номера",
+  "trackSortAlbumOrder": "Номер диска й треку",
+  "metadataEditInformation": "Змінити відомості про трек",
+  "metadataMoreInformation": "Більше відомостей",
+  "metadataAlbumArtist": "Виконавець альбому",
+  "metadataTrackNumber": "Номер треку",
+  "metadataDiscNumber": "Номер диска",
+  "metadataLocalEditNotice": "Зміни діють лише в Aura. Порожнє поле використовує початкове значення.",
+  "metadataNumberRange": "Введіть число від 1 до 9999.",
+  "@metadataOriginalValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "@metadataAuraValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "metadataOriginalValue": "Початкове значення · {value}",
+  "metadataAuraValue": "Збережено в Aura · {value}",
+  "metadataMissingValue": "Не вказано",
+  "metadataRestoreOriginal": "Відновити початкове",
   "metadataConnectAcoustId": "Підключити обліковий запис AcoustID",
   "metadataAcoustIdKey": "Ключ облікового запису AcoustID",
   "metadataFindInformation": "Знайти відомості про трек",
@@ -118,6 +145,17 @@
   "playbackCacheTitle": "Automatic playback cache",
   "playbackCacheDescription": "Aura кешує до 2 ГБ треків Navidrome, повністю отриманих під час відтворення. Найстаріші копії видаляються автоматично. Перемотування чи переривання можуть завадити збереженню. Ручні завантаження зберігаються окремо. Можливе використання мобільних даних. Перезавантажте чергу для застосування змін. Вимкнення зберігає копії.",
   "offlineMediaTracks": "Завантажені композиції",
+  "playOfflineAlbum": "Відтворити альбом офлайн",
+  "offlineLastCheck": "Остання повна перевірка",
+  "offlineQuickCheck": "Швидка перевірка",
+  "offlineCheckNew": "Перевірити нові та змінені файли",
+  "offlineNoChanges": "Немає нових або змінених файлів",
+  "offlineCheckChanged": "Після перевірки завантаження змінилися.",
+  "offlineCheckAll": "Перевірити всі завантаження",
+  "offlineCheckOk": "Усі файли в порядку",
+  "offlineReviewTracks": "Показати треки",
+  "offlineUnavailableCopies": "Недоступні офлайн-копії",
+  "offlineGroupAlbums": "Групувати за альбомами",
   "offlineMediaSize": "Розмір аудіо",
   "offlineMediaDescription": "Враховуються зареєстровані аудіофайли очікуваного розміру. Обкладинки та тимчасові файли не включено. Цілісність перевіряється перед відтворенням.",
   "offlineMediaManage": "Керувати офлайн-файлами",
@@ -487,6 +525,10 @@
   "uiRepeatCurrentTrack": "Повторити поточний трек",
   "uiShuffleOn": "Шахфлі на",
   "uiShuffleOff": "Згорнути",
+  "queueSearchHint": "Назва або виконавець",
+  "previousQueueMatch": "Попередній результат",
+  "nextQueueMatch": "Наступний результат",
+  "returnToCurrentTrack": "Повернутися до поточного треку",
   "uiCloseQueue": "Закрита черга",
   "uiShuffledOrderTurnOffShuffleToReorder": "Заглушене замовлення. Вимкніть шматочок для замовлення.",
   "uiDragTheHandleToChangeTheOrder": "Перетягніть ручку для зміни замовлення.",
@@ -800,6 +842,25 @@
       }
     }
   },
+  "albumMinutesLeft": "Залишилось {count} хв",
+  "@albumMinutesLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumSecondsLeft": "Залишилось {count} с",
+  "@albumSecondsLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumProgressLabel": "Трек {position} із {total}",
+  "@albumProgressLabel": {
+    "placeholders": {
+      "position": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
   "visibleTracks": "{visible} {total} доріжок.",
   "@visibleTracks": {
     "placeholders": {
@@ -833,6 +894,18 @@
       "artist": {
         "type": "String"
       }
+    }
+  },
+  "queueRemoved": "Вилучено з черги: {title}",
+  "@queueRemoved": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "queueRemoving": "Вилучення через 8 секунд: {title}",
+  "@queueRemoving": {
+    "placeholders": {
+      "title": { "type": "String" }
     }
   },
   "removeFromQueue": "Видалити {title} з черги",

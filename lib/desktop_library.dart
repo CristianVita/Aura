@@ -417,21 +417,27 @@ List<Map<String, Object?>> scanDesktopFolders(List<String> roots) {
           'title': p.basenameWithoutExtension(child.path),
           'artist': '',
           'album': '',
+          'albumArtist': '',
           'genre': '',
           'year': 0,
+          'trackNumber': 0,
+          'discNumber': 0,
           'folder': p.normalize(child.parent.absolute.path),
           'modifiedSeconds': stat.modified.millisecondsSinceEpoch ~/ 1000,
           'durationMs': 0,
         };
         try {
-          final metadata = readMetadata(child, getImage: false);
+          final metadata = _readDesktopMetadata(child);
           if (metadata.title?.trim().isNotEmpty == true) {
             row['title'] = metadata.title;
           }
           row['artist'] = metadata.artist ?? '';
           row['album'] = metadata.album ?? '';
+          row['albumArtist'] = metadata.albumArtist ?? '';
           row['genre'] = metadata.genres.firstOrNull ?? '';
           row['year'] = metadataYear(metadata.year?.year);
+          row['trackNumber'] = metadataIndex(metadata.trackNumber);
+          row['discNumber'] = metadataIndex(metadata.discNumber);
           row['durationMs'] = metadata.duration?.inMilliseconds ?? 0;
         } catch (_) {
           /* Preserve filename-based playback for missing tags. */
@@ -448,4 +454,27 @@ List<Map<String, Object?>> scanDesktopFolders(List<String> roots) {
     ),
   );
   return rows;
+}
+
+AudioMetadata _readDesktopMetadata(File file) {
+  final tags = p.extension(file.path).toLowerCase() == '.mp3'
+      ? readAllMetadata(file, getImage: false)
+      : null;
+  if (tags is Mp3Metadata) {
+    // The high-level parser puts ID3 TPE2 ahead of TPE1 in artist and drops
+    // albumArtist. Preserve the two credits separately when reading MP3 tags.
+    final year = tags.originalReleaseYear ?? tags.year;
+    return AudioMetadata(
+      file: file,
+      title: tags.songName,
+      artist: tags.leadPerformer ?? tags.originalArtist,
+      album: tags.album,
+      albumArtist: tags.bandOrOrchestra,
+      year: year == null ? null : DateTime(year),
+      trackNumber: tags.trackNumber,
+      discNumber: tags.discNumber,
+      duration: tags.duration,
+    )..genres = tags.genres;
+  }
+  return readMetadata(file, getImage: false);
 }

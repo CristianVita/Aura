@@ -39,6 +39,7 @@ class AuraBackup {
     ...saved.trackTitles.keys,
     ...saved.trackArtists.keys,
     ...saved.trackAlbums.keys,
+    ...saved.additionalTrackMetadata.keys,
     for (final playlist in saved.playlists) ...playlist.tracks,
     for (final album in saved.albums) ...album.tracks,
     for (final entry in memory.history) entry.uri,
@@ -288,6 +289,19 @@ class BackupPlan {
       for (final entry in imported.entries) _uri(entry.key): entry.value,
       if (!replace) ...existing,
     };
+    final additionalMetadata = <String, Map<TrackMetadataField, String>>{};
+    for (final entry in source.saved.additionalTrackMetadata.entries) {
+      final uri = _uri(entry.key);
+      additionalMetadata[uri] = {...?additionalMetadata[uri], ...entry.value};
+    }
+    if (!replace) {
+      for (final entry in current.additionalTrackMetadata.entries) {
+        additionalMetadata[entry.key] = {
+          ...?additionalMetadata[entry.key],
+          ...entry.value,
+        };
+      }
+    }
     return (settings ? source.saved : current).copy(
       nativeLanguage: current.nativeLanguage,
       favorites: {
@@ -300,6 +314,7 @@ class BackupPlan {
       trackTitles: trackField(source.saved.trackTitles, current.trackTitles),
       trackArtists: trackField(source.saved.trackArtists, current.trackArtists),
       trackAlbums: trackField(source.saved.trackAlbums, current.trackAlbums),
+      additionalTrackMetadata: additionalMetadata,
     );
   }
 

@@ -7,6 +7,33 @@
   "playerCircles": "Circles",
   "playerBar": "Unified bar",
   "playerSingleRow": "Single row",
+  "playOnlyDisc": "Play only disc {number}",
+  "@playOnlyDisc": {"placeholders": {"number": {"type": "String"}}},
+  "albumDiscHeading": "Disc {number}",
+  "@albumDiscHeading": {"placeholders": {"number": {"type": "String"}}},
+  "albumUnnumberedTracks": "Tracks without a number",
+  "trackSortAlbumOrder": "Disc and track number",
+  "metadataEditInformation": "Edit track information",
+  "metadataMoreInformation": "More information",
+  "metadataAlbumArtist": "Album artist",
+  "metadataTrackNumber": "Track number",
+  "metadataDiscNumber": "Disc number",
+  "metadataLocalEditNotice": "Changes apply only in Aura. An empty field uses the original value.",
+  "metadataNumberRange": "Enter a number from 1 to 9999.",
+  "@metadataOriginalValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "@metadataAuraValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "metadataOriginalValue": "Original · {value}",
+  "metadataAuraValue": "Saved in Aura · {value}",
+  "metadataMissingValue": "Not specified",
+  "metadataRestoreOriginal": "Restore original",
   "metadataConnectAcoustId": "Connect your AcoustID account",
   "metadataAcoustIdKey": "AcoustID account key",
   "metadataFindInformation": "Find track information",
@@ -118,6 +145,17 @@
   "playbackCacheTitle": "Automatic playback cache",
   "playbackCacheDescription": "Separately saves Navidrome tracks fully received during playback, up to 2 GB of audio. Oldest copies are removed automatically. Seeking or interruption may prevent caching; manual downloads remain separate. Uses the playback connection, including mobile data. Changes apply after reloading the queue. Disabling stops cache use but does not delete copies.",
   "offlineMediaTracks": "Downloaded tracks",
+  "playOfflineAlbum": "Play album offline",
+  "offlineLastCheck": "Last full check",
+  "offlineQuickCheck": "Quick check",
+  "offlineCheckNew": "Check new and changed files",
+  "offlineNoChanges": "No new or changed files",
+  "offlineCheckChanged": "Downloads have changed since this check.",
+  "offlineCheckAll": "Check all downloads",
+  "offlineCheckOk": "All files verified",
+  "offlineReviewTracks": "View tracks",
+  "offlineUnavailableCopies": "Offline copies unavailable",
+  "offlineGroupAlbums": "Group by album",
   "offlineMediaSize": "Audio size",
   "offlineMediaDescription": "Counts registered audio files with the expected size. Covers and temporary files are excluded. File integrity is checked before playback.",
   "offlineMediaManage": "Manage offline files",
@@ -487,6 +525,10 @@
   "uiRepeatCurrentTrack": "Repeat current track",
   "uiShuffleOn": "Shuffle on",
   "uiShuffleOff": "Shuffle off",
+  "queueSearchHint": "Title or artist",
+  "previousQueueMatch": "Previous result",
+  "nextQueueMatch": "Next result",
+  "returnToCurrentTrack": "Back to current track",
   "uiCloseQueue": "Close queue",
   "uiShuffledOrderTurnOffShuffleToReorder": "Shuffled order. Turn off shuffle to reorder.",
   "uiDragTheHandleToChangeTheOrder": "Drag the handle to change the order.",
@@ -800,6 +842,25 @@
       }
     }
   },
+  "albumMinutesLeft": "{count} min left",
+  "@albumMinutesLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumSecondsLeft": "{count} s left",
+  "@albumSecondsLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumProgressLabel": "Track {position} of {total}",
+  "@albumProgressLabel": {
+    "placeholders": {
+      "position": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
   "visibleTracks": "Showing {visible} of {total} tracks.",
   "@visibleTracks": {
     "placeholders": {
@@ -833,6 +894,18 @@
       "artist": {
         "type": "String"
       }
+    }
+  },
+  "queueRemoved": "Removed from queue: {title}",
+  "@queueRemoved": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "queueRemoving": "Removing in 8 seconds: {title}",
+  "@queueRemoving": {
+    "placeholders": {
+      "title": { "type": "String" }
     }
   },
   "removeFromQueue": "Remove {title} from queue",

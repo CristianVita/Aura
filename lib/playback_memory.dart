@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 
 import 'audio_track.dart';
+import 'queue_removal.dart';
 
 class LibraryFilters {
   const LibraryFilters({this.minimumSeconds = 0, this.hideMessaging = false});
@@ -69,6 +70,7 @@ class PlaybackSession {
     required this.index,
     required this.positionMs,
     required this.shuffle,
+    this.albumQueue = false,
     required Iterable<int> order,
     required this.loop,
   }) : uris = List.unmodifiable(uris),
@@ -77,6 +79,7 @@ class PlaybackSession {
   final int index;
   final int positionMs;
   final bool shuffle;
+  final bool albumQueue;
   final List<int> order;
   final LoopMode loop;
   Map<String, Object> toJson() => {
@@ -84,6 +87,7 @@ class PlaybackSession {
     'index': index,
     'positionMs': positionMs,
     'shuffle': shuffle,
+    if (albumQueue) 'albumQueue': true,
     'order': order,
     'loop': loop.name,
   };
@@ -104,6 +108,7 @@ class PlaybackSession {
       index: index,
       positionMs: position,
       shuffle: json['shuffle'] as bool,
+      albumQueue: json['albumQueue'] == true,
       order: order,
       loop: LoopMode.values.byName(json['loop'] as String),
     );
@@ -146,6 +151,7 @@ class PlaybackSession {
       positionMs: position,
       order: restoredOrder,
       shuffle: shuffle,
+      albumQueue: albumQueue,
       loop: loop,
     );
   }
@@ -158,6 +164,7 @@ class RestoredSession {
     required this.positionMs,
     required this.order,
     required this.shuffle,
+    this.albumQueue = false,
     required this.loop,
   });
   final List<AudioTrack> tracks;
@@ -165,11 +172,12 @@ class RestoredSession {
   final int positionMs;
   final List<int> order;
   final bool shuffle;
+  final bool albumQueue;
   final LoopMode loop;
 }
 
 /// Uses the saved permutation on the first load and normal shuffling thereafter.
-class RestoredShuffleOrder extends DefaultShuffleOrder {
+class RestoredShuffleOrder extends QueueShuffleOrder {
   RestoredShuffleOrder(List<int> saved) : _saved = List.of(saved);
   List<int>? _saved;
   @override

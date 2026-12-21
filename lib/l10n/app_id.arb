@@ -7,6 +7,33 @@
   "playerCircles": "Lingkaran",
   "playerBar": "Bilah terpadu",
   "playerSingleRow": "Satu baris",
+  "playOnlyDisc": "Putar hanya disk {number}",
+  "@playOnlyDisc": {"placeholders": {"number": {"type": "String"}}},
+  "albumDiscHeading": "Disk {number}",
+  "@albumDiscHeading": {"placeholders": {"number": {"type": "String"}}},
+  "albumUnnumberedTracks": "Lagu tanpa nomor",
+  "trackSortAlbumOrder": "Nomor disk dan trek",
+  "metadataEditInformation": "Edit informasi trek",
+  "metadataMoreInformation": "Informasi lainnya",
+  "metadataAlbumArtist": "Artis album",
+  "metadataTrackNumber": "Nomor trek",
+  "metadataDiscNumber": "Nomor disk",
+  "metadataLocalEditNotice": "Perubahan hanya berlaku di Aura. Kolom kosong menggunakan nilai asli.",
+  "metadataNumberRange": "Masukkan angka dari 1 hingga 9999.",
+  "@metadataOriginalValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "@metadataAuraValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "metadataOriginalValue": "Asli · {value}",
+  "metadataAuraValue": "Disimpan di Aura · {value}",
+  "metadataMissingValue": "Tidak ditentukan",
+  "metadataRestoreOriginal": "Pulihkan nilai asli",
   "metadataConnectAcoustId": "Hubungkan akun AcoustID",
   "metadataAcoustIdKey": "Kunci akun AcoustID",
   "metadataFindInformation": "Temukan informasi trek",
@@ -118,6 +145,17 @@
   "playbackCacheTitle": "Automatic playback cache",
   "playbackCacheDescription": "Aura menyimpan hingga 2 GB trek Navidrome yang diterima lengkap saat diputar. Salinan terlama dihapus otomatis. Lompatan posisi atau gangguan dapat mencegah penyimpanan. Unduhan manual terpisah. Cache memakai koneksi pemutaran, termasuk data seluler. Muat ulang antrean untuk menerapkan perubahan. Saat dinonaktifkan, salinan tetap tersimpan.",
   "offlineMediaTracks": "Lagu yang diunduh",
+  "playOfflineAlbum": "Putar album secara offline",
+  "offlineLastCheck": "Pemeriksaan lengkap terakhir",
+  "offlineQuickCheck": "Pemeriksaan cepat",
+  "offlineCheckNew": "Periksa file baru dan yang berubah",
+  "offlineNoChanges": "Tidak ada file baru atau yang berubah",
+  "offlineCheckChanged": "Unduhan berubah sejak pemeriksaan terakhir.",
+  "offlineCheckAll": "Periksa semua unduhan",
+  "offlineCheckOk": "Semua file utuh",
+  "offlineReviewTracks": "Lihat lagu",
+  "offlineUnavailableCopies": "Salinan offline tidak tersedia",
+  "offlineGroupAlbums": "Kelompokkan berdasarkan album",
   "offlineMediaSize": "Ukuran audio",
   "offlineMediaDescription": "Menghitung berkas audio terdaftar dengan ukuran yang sesuai. Sampul dan berkas sementara tidak disertakan. Integritas diperiksa sebelum pemutaran.",
   "offlineMediaManage": "Kelola file offline",
@@ -487,6 +525,10 @@
   "uiRepeatCurrentTrack": "Ulangi trek kini",
   "uiShuffleOn": "Kocok pada",
   "uiShuffleOff": "Kocok off",
+  "queueSearchHint": "Judul atau artis",
+  "previousQueueMatch": "Hasil sebelumnya",
+  "nextQueueMatch": "Hasil berikutnya",
+  "returnToCurrentTrack": "Kembali ke lagu saat ini",
   "uiCloseQueue": "Tutup antrian",
   "uiShuffledOrderTurnOffShuffleToReorder": "Perintah diam-diam.",
   "uiDragTheHandleToChangeTheOrder": "Tarik pegangannya untuk mengubah perintahnya.",
@@ -800,6 +842,25 @@
       }
     }
   },
+  "albumMinutesLeft": "Sisa {count} mnt",
+  "@albumMinutesLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumSecondsLeft": "Sisa {count} dtk",
+  "@albumSecondsLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumProgressLabel": "Lagu {position} dari {total}",
+  "@albumProgressLabel": {
+    "placeholders": {
+      "position": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
   "visibleTracks": "Menampilkan {visible} dari {total} Jejak.",
   "@visibleTracks": {
     "placeholders": {
@@ -833,6 +894,18 @@
       "artist": {
         "type": "String"
       }
+    }
+  },
+  "queueRemoved": "Dihapus dari antrean: {title}",
+  "@queueRemoved": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "queueRemoving": "Akan dihapus dalam 8 detik: {title}",
+  "@queueRemoving": {
+    "placeholders": {
+      "title": { "type": "String" }
     }
   },
   "removeFromQueue": "Hapus {title} dari antrian",

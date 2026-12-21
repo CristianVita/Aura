@@ -7,6 +7,33 @@
   "playerCircles": "円形",
   "playerBar": "一体型バー",
   "playerSingleRow": "横一列",
+  "playOnlyDisc": "ディスク {number} のみ再生",
+  "@playOnlyDisc": {"placeholders": {"number": {"type": "String"}}},
+  "albumDiscHeading": "ディスク {number}",
+  "@albumDiscHeading": {"placeholders": {"number": {"type": "String"}}},
+  "albumUnnumberedTracks": "番号のない曲",
+  "trackSortAlbumOrder": "ディスク番号とトラック番号",
+  "metadataEditInformation": "曲の情報を編集",
+  "metadataMoreInformation": "詳細情報",
+  "metadataAlbumArtist": "アルバムアーティスト",
+  "metadataTrackNumber": "トラック番号",
+  "metadataDiscNumber": "ディスク番号",
+  "metadataLocalEditNotice": "変更は Aura 内でのみ適用されます。空欄の場合は元の値を使用します。",
+  "metadataNumberRange": "1 から 9999 までの数字を入力してください。",
+  "@metadataOriginalValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "@metadataAuraValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "metadataOriginalValue": "元の値 · {value}",
+  "metadataAuraValue": "Aura に保存済み · {value}",
+  "metadataMissingValue": "未設定",
+  "metadataRestoreOriginal": "元に戻す",
   "metadataConnectAcoustId": "AcoustID アカウントを連携",
   "metadataAcoustIdKey": "AcoustID アカウントキー",
   "metadataFindInformation": "曲の情報を探す",
@@ -118,6 +145,17 @@
   "playbackCacheTitle": "Automatic playback cache",
   "playbackCacheDescription": "Aura は再生中に完全に受信した Navidrome の曲を最大 2 GB キャッシュします。古いコピーから自動で削除します。位置の変更や中断があると保存できないことがあります。手動ダウンロードは別管理です。モバイルデータも使う場合があります。変更はキューの再読み込み後に反映します。無効にしてもコピーは残ります。",
   "offlineMediaTracks": "ダウンロード済みの曲",
+  "playOfflineAlbum": "アルバムをオフラインで再生",
+  "offlineLastCheck": "前回の全件確認",
+  "offlineQuickCheck": "クイック確認",
+  "offlineCheckNew": "新規・変更済みファイルを確認",
+  "offlineNoChanges": "新規・変更済みファイルはありません",
+  "offlineCheckChanged": "確認後にダウンロード内容が変更されました。",
+  "offlineCheckAll": "すべてのダウンロードを確認",
+  "offlineCheckOk": "すべてのファイルは正常です",
+  "offlineReviewTracks": "曲を表示",
+  "offlineUnavailableCopies": "利用できないオフラインファイル",
+  "offlineGroupAlbums": "アルバムごとにまとめる",
   "offlineMediaSize": "音声サイズ",
   "offlineMediaDescription": "登録済みでサイズが一致する音声ファイルを数えます。アートワークと一時ファイルは含まれません。再生前に整合性を確認します。",
   "offlineMediaManage": "オフラインファイルを管理",
@@ -487,6 +525,10 @@
   "uiRepeatCurrentTrack": "現在のトラックを繰り返して下さい",
   "uiShuffleOn": "シャッフルオン",
   "uiShuffleOff": "シャッフルオフ",
+  "queueSearchHint": "曲名またはアーティスト",
+  "previousQueueMatch": "前の検索結果",
+  "nextQueueMatch": "次の検索結果",
+  "returnToCurrentTrack": "再生中の曲に戻る",
   "uiCloseQueue": "キューを閉じる",
   "uiShuffledOrderTurnOffShuffleToReorder": "シャッフルオーダー。シャッフルをオフにして注文します。",
   "uiDragTheHandleToChangeTheOrder": "ハンドルをドラッグして注文を変更します。",
@@ -800,6 +842,25 @@
       }
     }
   },
+  "albumMinutesLeft": "残り{count}分",
+  "@albumMinutesLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumSecondsLeft": "残り{count}秒",
+  "@albumSecondsLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumProgressLabel": "全{total}曲中{position}曲目",
+  "@albumProgressLabel": {
+    "placeholders": {
+      "position": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
   "visibleTracks": "{total}のトラックの{visible}を表示中。",
   "@visibleTracks": {
     "placeholders": {
@@ -833,6 +894,18 @@
       "artist": {
         "type": "String"
       }
+    }
+  },
+  "queueRemoved": "キューから削除しました：{title}",
+  "@queueRemoved": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "queueRemoving": "8秒後に削除します：{title}",
+  "@queueRemoving": {
+    "placeholders": {
+      "title": { "type": "String" }
     }
   },
   "removeFromQueue": "キューから{title}を削除",

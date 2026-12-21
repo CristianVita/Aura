@@ -1,6 +1,15 @@
 import 'audio_track.dart';
 import 'library_preferences.dart';
 
+int albumDiscNumber(AudioTrack track) =>
+    track.discNumber > 0 ? track.discNumber : 1;
+
+int? albumDiscSection(AudioTrack track) =>
+    track.trackNumber > 0 ? albumDiscNumber(track) : null;
+
+List<AudioTrack> albumDiscQueue(Iterable<AudioTrack> displayed, int disc) =>
+    displayed.where((track) => albumDiscSection(track) == disc).toList();
+
 /// Returns a new browse order. Missing values sort last; ties keep input order.
 List<AudioTrack> sortLibraryTracks(
   Iterable<AudioTrack> tracks,
@@ -9,6 +18,22 @@ List<AudioTrack> sortLibraryTracks(
 }) {
   final indexed = tracks.indexed.toList();
   if (sort == TrackSort.original) {
+    return indexed.map((entry) => entry.$2).toList();
+  }
+  if (sort == TrackSort.albumOrder) {
+    indexed.sort((left, right) {
+      final a = left.$2, b = right.$2;
+      final aNumbered = a.trackNumber > 0;
+      final bNumbered = b.trackNumber > 0;
+      if (aNumbered != bNumbered) return aNumbered ? -1 : 1;
+      if (aNumbered) {
+        final disc = albumDiscNumber(a).compareTo(albumDiscNumber(b));
+        if (disc != 0) return disc;
+        final track = a.trackNumber.compareTo(b.trackNumber);
+        if (track != 0) return track;
+      }
+      return left.$1.compareTo(right.$1);
+    });
     return indexed.map((entry) => entry.$2).toList();
   }
   String text(AudioTrack track) => switch (sort) {

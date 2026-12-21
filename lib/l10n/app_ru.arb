@@ -7,6 +7,33 @@
   "playerCircles": "Круги",
   "playerBar": "Единая панель",
   "playerSingleRow": "В одну строку",
+  "playOnlyDisc": "Воспроизвести только диск {number}",
+  "@playOnlyDisc": {"placeholders": {"number": {"type": "String"}}},
+  "albumDiscHeading": "Диск {number}",
+  "@albumDiscHeading": {"placeholders": {"number": {"type": "String"}}},
+  "albumUnnumberedTracks": "Треки без номера",
+  "trackSortAlbumOrder": "Номер диска и трека",
+  "metadataEditInformation": "Изменить сведения о треке",
+  "metadataMoreInformation": "Дополнительные сведения",
+  "metadataAlbumArtist": "Исполнитель альбома",
+  "metadataTrackNumber": "Номер трека",
+  "metadataDiscNumber": "Номер диска",
+  "metadataLocalEditNotice": "Изменения действуют только в Aura. Для пустого поля используется исходное значение.",
+  "metadataNumberRange": "Введите число от 1 до 9999.",
+  "@metadataOriginalValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "@metadataAuraValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "metadataOriginalValue": "Исходное значение · {value}",
+  "metadataAuraValue": "Сохранено в Aura · {value}",
+  "metadataMissingValue": "Не указано",
+  "metadataRestoreOriginal": "Вернуть исходное",
   "metadataConnectAcoustId": "Подключить аккаунт AcoustID",
   "metadataAcoustIdKey": "Ключ аккаунта AcoustID",
   "metadataFindInformation": "Найти сведения о треке",
@@ -118,6 +145,17 @@
   "playbackCacheTitle": "Automatic playback cache",
   "playbackCacheDescription": "Aura сохраняет в кэше до 2 ГБ треков Navidrome, полностью полученных во время воспроизведения. Самые старые копии удаляются автоматически. Перемотка или прерывание могут помешать сохранению. Ручные загрузки хранятся отдельно. Возможен расход мобильных данных. Перезагрузите очередь для применения изменений. Выключение сохраняет копии.",
   "offlineMediaTracks": "Загруженные треки",
+  "playOfflineAlbum": "Воспроизвести альбом офлайн",
+  "offlineLastCheck": "Последняя полная проверка",
+  "offlineQuickCheck": "Быстрая проверка",
+  "offlineCheckNew": "Проверить новые и изменённые файлы",
+  "offlineNoChanges": "Нет новых или изменённых файлов",
+  "offlineCheckChanged": "После проверки загрузки изменились.",
+  "offlineCheckAll": "Проверить все загрузки",
+  "offlineCheckOk": "Все файлы в порядке",
+  "offlineReviewTracks": "Показать треки",
+  "offlineUnavailableCopies": "Недоступные офлайн-копии",
+  "offlineGroupAlbums": "Группировать по альбомам",
   "offlineMediaSize": "Размер аудио",
   "offlineMediaDescription": "Учитываются зарегистрированные аудиофайлы ожидаемого размера. Обложки и временные файлы не включены. Целостность проверяется перед воспроизведением.",
   "offlineMediaManage": "Управление офлайн-файлами",
@@ -487,6 +525,10 @@
   "uiRepeatCurrentTrack": "Повторить текущий трек",
   "uiShuffleOn": "Перетасовать",
   "uiShuffleOff": "Отвяжись.",
+  "queueSearchHint": "Название или исполнитель",
+  "previousQueueMatch": "Предыдущий результат",
+  "nextQueueMatch": "Следующий результат",
+  "returnToCurrentTrack": "Вернуться к текущему треку",
   "uiCloseQueue": "Близкая очередь",
   "uiShuffledOrderTurnOffShuffleToReorder": "Отключите перетасовку, чтобы переупорядочить.",
   "uiDragTheHandleToChangeTheOrder": "Перетащите ручку, чтобы изменить порядок.",
@@ -800,6 +842,25 @@
       }
     }
   },
+  "albumMinutesLeft": "Осталось {count} мин",
+  "@albumMinutesLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumSecondsLeft": "Осталось {count} с",
+  "@albumSecondsLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumProgressLabel": "Трек {position} из {total}",
+  "@albumProgressLabel": {
+    "placeholders": {
+      "position": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
   "visibleTracks": "Показаны {visible} из {total} треков.",
   "@visibleTracks": {
     "placeholders": {
@@ -833,6 +894,18 @@
       "artist": {
         "type": "String"
       }
+    }
+  },
+  "queueRemoved": "Из очереди удалено: {title}",
+  "@queueRemoved": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "queueRemoving": "Удаление через 8 секунд: {title}",
+  "@queueRemoving": {
+    "placeholders": {
+      "title": { "type": "String" }
     }
   },
   "removeFromQueue": "Удалить {title} из очереди",

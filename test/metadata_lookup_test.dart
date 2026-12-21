@@ -7,6 +7,7 @@ import 'package:aura/audio_track.dart';
 import 'package:aura/metadata_lookup.dart';
 import 'package:aura/metadata_lookup_screen.dart';
 import 'package:aura/saved_music.dart';
+import 'package:aura/track_metadata_corrections.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -74,6 +75,188 @@ class _TestIdentification extends AudioIdentification {
 }
 
 void main() {
+  testWidgets(
+    'manual editor saves all descriptive fields and resets selected values',
+    (tester) async {
+      tester.view.physicalSize = const Size(440, 1500);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      const track = AudioTrack(
+        id: 'editor',
+        uri: 'content://media/external/audio/media/9',
+        title: 'Source title',
+        artist: 'Source artist',
+        album: '',
+        genre: 'Source genre',
+        year: 2001,
+        trackNumber: 8,
+        discNumber: 1,
+        durationMs: 2000,
+      );
+      final saved = SavedMusicStore(MemorySavedMusicStorage());
+      await saved.load();
+      await tester.pumpWidget(
+        AuraAppearanceApp(
+          store: saved,
+          locale: const Locale('en'),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        TrackMetadataEditScreen(track: track, store: saved),
+                  ),
+                ),
+                child: const Text('Open manual editor'),
+              ),
+            ),
+          ),
+        ),
+      );
+      Future<void> open() async {
+        await tester.tap(find.text('Open manual editor'));
+        await tester.pumpAndSettle();
+      }
+
+      Finder input(TrackMetadataField field) =>
+          find.byKey(ValueKey('edit-metadata-${field.name}'));
+      Future<void> edit(TrackMetadataField field, String value) =>
+          tester.enterText(input(field), value);
+      Future<void> tapVisible(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.pumpAndSettle();
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
+      await open();
+      expect(input(TrackMetadataField.title), findsOneWidget);
+      expect(input(TrackMetadataField.artist), findsOneWidget);
+      expect(input(TrackMetadataField.album), findsOneWidget);
+      expect(input(TrackMetadataField.genre).hitTestable(), findsNothing);
+      await tapVisible(find.text('More information'));
+      for (final (field, value) in [
+        (TrackMetadataField.title, 'Correct title'),
+        (TrackMetadataField.artist, 'Correct artist'),
+        (TrackMetadataField.album, 'Correct album'),
+        (TrackMetadataField.albumArtist, 'Correct album artist'),
+        (TrackMetadataField.genre, 'Correct genre'),
+        (TrackMetadataField.year, '0'),
+        (TrackMetadataField.trackNumber, '5'),
+        (TrackMetadataField.discNumber, '2'),
+      ]) {
+        await edit(field, value);
+      }
+      await tapVisible(find.text('Save in Aura'));
+      expect(find.text('Enter a number from 1 to 9999.'), findsOneWidget);
+      expect(saved.data.displayTrack(track).displayTitle, 'Source title');
+
+      await edit(TrackMetadataField.year, '1996');
+      await tapVisible(find.text('Save in Aura'));
+      expect(find.text('Open manual editor'), findsOneWidget);
+      final edited = saved.data.displayTrack(track);
+      expect(edited.displayTitle, 'Correct title');
+      expect(edited.artist, 'Correct artist');
+      expect(edited.album, 'Correct album');
+      expect(edited.albumArtist, 'Correct album artist');
+      expect(edited.genre, 'Correct genre');
+      expect(edited.year, 1996);
+      expect(edited.trackNumber, 5);
+      expect(edited.discNumber, 2);
+
+      await open();
+      await tapVisible(find.byKey(const ValueKey('reset-metadata-album')));
+      await tapVisible(find.text('More information'));
+      await tapVisible(
+        find.byKey(const ValueKey('reset-metadata-trackNumber')),
+      );
+      await tapVisible(find.text('Save in Aura'));
+      final reset = saved.data.displayTrack(track);
+      expect(reset.album, isEmpty);
+      expect(reset.trackNumber, 8);
+      expect(reset.discNumber, 2);
+      expect(reset.albumArtist, 'Correct album artist');
+      expect(reset.displayTitle, 'Correct title');
+      await tester.pumpWidget(const SizedBox());
+      saved.dispose();
+    },
+  );
+
+  testWidgets('compare and restore track metadata one field at a time', (
+    tester,
+  ) async {
+    const track = AudioTrack(
+      id: 'without-album',
+      uri: 'aura://navidrome/example/without-album',
+      title: 'Source title',
+      artist: 'Source artist',
+      album: '',
+      durationMs: 2000,
+    );
+    final storage = MemorySavedMusicStorage();
+    final saved = SavedMusicStore(storage);
+    await saved.load();
+    await saved.setTrackMetadata(
+      track.uri,
+      title: 'Aura title',
+      artist: 'Aura artist',
+      album: 'Aura album',
+    );
+    await tester.pumpWidget(
+      AuraAppearanceApp(
+        store: saved,
+        locale: const Locale('en'),
+        home: Scaffold(
+          body: ListView(
+            children: const [TrackMetadataCorrections(track: track)],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Original · Source title'), findsOneWidget);
+    expect(find.text('Saved in Aura · Aura title'), findsOneWidget);
+    expect(find.text('Original · Not specified'), findsOneWidget);
+    expect(find.text('Saved in Aura · Aura album'), findsOneWidget);
+
+    Finder card(TrackMetadataField field) => find.byKey(ValueKey(field));
+    Future<void> restore(TrackMetadataField field) async {
+      final button = find.descendant(
+        of: card(field),
+        matching: find.widgetWithText(TextButton, 'Restore original'),
+      );
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+    }
+
+    storage.failNextWrite = true;
+    await restore(TrackMetadataField.artist);
+    expect(find.text('Saved in Aura · Aura artist'), findsOneWidget);
+    expect(saved.data.displayTrack(track).artist, 'Aura artist');
+    await restore(TrackMetadataField.artist);
+    expect(saved.data.displayTrack(track).artist, 'Source artist');
+    expect(card(TrackMetadataField.artist), findsNothing);
+    expect(saved.data.displayTrack(track).displayTitle, 'Aura title');
+    expect(saved.data.displayTrack(track).album, 'Aura album');
+
+    await restore(TrackMetadataField.album);
+    final reopened = SavedMusicStore(storage);
+    await reopened.load();
+    expect(reopened.data.displayTrack(track).album, isEmpty);
+    expect(reopened.data.displayTrack(track).displayTitle, 'Aura title');
+    reopened.dispose();
+
+    await restore(TrackMetadataField.title);
+    expect(saved.data.displayTrack(track).displayTitle, 'Source title');
+    expect(find.text('Restore original'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    saved.dispose();
+  });
+
   testWidgets('audio match needs consent and saves only confirmed fields', (
     tester,
   ) async {

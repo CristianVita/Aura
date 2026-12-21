@@ -7,6 +7,33 @@
   "playerCircles": "วงกลม",
   "playerBar": "แถบเดียว",
   "playerSingleRow": "แถวเดียว",
+  "playOnlyDisc": "เล่นเฉพาะแผ่นที่ {number}",
+  "@playOnlyDisc": {"placeholders": {"number": {"type": "String"}}},
+  "albumDiscHeading": "แผ่นที่ {number}",
+  "@albumDiscHeading": {"placeholders": {"number": {"type": "String"}}},
+  "albumUnnumberedTracks": "เพลงที่ไม่มีหมายเลข",
+  "trackSortAlbumOrder": "หมายเลขแผ่นและเพลง",
+  "metadataEditInformation": "แก้ไขข้อมูลเพลง",
+  "metadataMoreInformation": "ข้อมูลเพิ่มเติม",
+  "metadataAlbumArtist": "ศิลปินอัลบั้ม",
+  "metadataTrackNumber": "หมายเลขเพลง",
+  "metadataDiscNumber": "หมายเลขแผ่น",
+  "metadataLocalEditNotice": "การเปลี่ยนแปลงมีผลใน Aura เท่านั้น ช่องว่างจะใช้ค่าเดิม",
+  "metadataNumberRange": "ป้อนตัวเลขตั้งแต่ 1 ถึง 9999",
+  "@metadataOriginalValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "@metadataAuraValue": {
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "metadataOriginalValue": "ค่าเดิม · {value}",
+  "metadataAuraValue": "บันทึกใน Aura · {value}",
+  "metadataMissingValue": "ไม่ได้ระบุ",
+  "metadataRestoreOriginal": "คืนค่าเดิม",
   "metadataConnectAcoustId": "เชื่อมต่อบัญชี AcoustID",
   "metadataAcoustIdKey": "คีย์บัญชี AcoustID",
   "metadataFindInformation": "ค้นหาข้อมูลเพลง",
@@ -118,6 +145,17 @@
   "playbackCacheTitle": "Automatic playback cache",
   "playbackCacheDescription": "Aura เก็บเพลง Navidrome ที่ได้รับครบระหว่างเล่นในแคชได้สูงสุด 2 GB และลบสำเนาเก่าสุดอัตโนมัติ การเลื่อนตำแหน่งหรือหยุดเล่นอาจทำให้ไม่บันทึก การดาวน์โหลดเองจัดเก็บแยกกัน การเล่นอาจใช้ข้อมูลมือถือ โหลดคิวใหม่เพื่อใช้การเปลี่ยนแปลง เมื่อปิดแคช สำเนาที่เก็บไว้จะยังอยู่",
   "offlineMediaTracks": "เพลงที่ดาวน์โหลด",
+  "playOfflineAlbum": "เล่นอัลบั้มแบบออฟไลน์",
+  "offlineLastCheck": "ตรวจสอบทั้งหมดครั้งล่าสุด",
+  "offlineQuickCheck": "ตรวจสอบด่วน",
+  "offlineCheckNew": "ตรวจสอบไฟล์ใหม่และไฟล์ที่แก้ไข",
+  "offlineNoChanges": "ไม่มีไฟล์ใหม่หรือไฟล์ที่แก้ไข",
+  "offlineCheckChanged": "รายการดาวน์โหลดเปลี่ยนไปหลังการตรวจสอบครั้งล่าสุด",
+  "offlineCheckAll": "ตรวจสอบการดาวน์โหลดทั้งหมด",
+  "offlineCheckOk": "ไฟล์ทั้งหมดสมบูรณ์",
+  "offlineReviewTracks": "ดูเพลง",
+  "offlineUnavailableCopies": "ไฟล์ออฟไลน์ที่ไม่พร้อมใช้งาน",
+  "offlineGroupAlbums": "จัดกลุ่มตามอัลบั้ม",
   "offlineMediaSize": "ขนาดไฟล์เสียง",
   "offlineMediaDescription": "นับไฟล์เสียงที่ลงทะเบียนและมีขนาดตามที่คาดไว้ ไม่นับภาพปกและไฟล์ชั่วคราว ระบบตรวจสอบความถูกต้องก่อนเล่น",
   "offlineMediaManage": "จัดการไฟล์ออฟไลน์",
@@ -487,6 +525,10 @@
   "uiRepeatCurrentTrack": "เล่นแทร็กปัจจุบันซ้ํา",
   "uiShuffleOn": "สับปะรด",
   "uiShuffleOff": "สับปะรด",
+  "queueSearchHint": "ชื่อเพลงหรือศิลปิน",
+  "previousQueueMatch": "ผลลัพธ์ก่อนหน้า",
+  "nextQueueMatch": "ผลลัพธ์ถัดไป",
+  "returnToCurrentTrack": "กลับไปที่เพลงปัจจุบัน",
   "uiCloseQueue": "ปิดคิว",
   "uiShuffledOrderTurnOffShuffleToReorder": "ลําดับการสับปะรด ปิดการสับปะรด",
   "uiDragTheHandleToChangeTheOrder": "ลากจับเพื่อเปลี่ยนลําดับ",
@@ -800,6 +842,25 @@
       }
     }
   },
+  "albumMinutesLeft": "เหลือ {count} นาที",
+  "@albumMinutesLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumSecondsLeft": "เหลือ {count} วินาที",
+  "@albumSecondsLeft": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "albumProgressLabel": "เพลงที่ {position} จาก {total}",
+  "@albumProgressLabel": {
+    "placeholders": {
+      "position": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
   "visibleTracks": "{visible} จาก {total} แทร็ค (พ.ศ.",
   "@visibleTracks": {
     "placeholders": {
@@ -833,6 +894,18 @@
       "artist": {
         "type": "String"
       }
+    }
+  },
+  "queueRemoved": "นำ {title} ออกจากคิวแล้ว",
+  "@queueRemoved": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "queueRemoving": "จะนำ {title} ออกจากคิวใน 8 วินาที",
+  "@queueRemoving": {
+    "placeholders": {
+      "title": { "type": "String" }
     }
   },
   "removeFromQueue": "ลบ {title} ออกจากคิว",

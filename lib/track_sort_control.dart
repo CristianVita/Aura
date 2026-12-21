@@ -7,8 +7,13 @@ import 'saved_music.dart';
 import 'saved_music_ui.dart';
 
 class TrackSortControl extends StatefulWidget {
-  const TrackSortControl({super.key, required this.store});
+  const TrackSortControl({
+    super.key,
+    required this.store,
+    this.inAlbum = false,
+  });
   final SavedMusicStore store;
+  final bool inAlbum;
   @override
   State<TrackSortControl> createState() => _TrackSortControlState();
 }
@@ -21,9 +26,7 @@ class _TrackSortControlState extends State<TrackSortControl> {
     setState(() => busy = true);
     await saveMusicAction(
       context,
-      () => widget.store.setLibraryPages(
-        widget.store.data.libraryPages.copy(trackSort: value),
-      ),
+      () => widget.store.setTrackSort(value, inAlbum: widget.inAlbum),
     );
     if (mounted) {
       setState(() {
@@ -38,7 +41,9 @@ class _TrackSortControlState extends State<TrackSortControl> {
     listenable: widget.store,
     builder: (context, _) {
       final strings = context.appStrings;
-      final sort = widget.store.data.libraryPages.trackSort;
+      final sort = widget.store.data.libraryPages.trackSortFor(
+        inAlbum: widget.inAlbum,
+      );
       String label(TrackSort value) => switch (value) {
         TrackSort.original => strings.trackSortOriginal,
         TrackSort.title => strings.uiTitle,
@@ -47,6 +52,7 @@ class _TrackSortControlState extends State<TrackSortControl> {
         TrackSort.album => strings.uiAlbum,
         TrackSort.genre => strings.trackSortGenre,
         TrackSort.duration => strings.uiDuration,
+        TrackSort.albumOrder => strings.trackSortAlbumOrder,
       };
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -54,7 +60,7 @@ class _TrackSortControlState extends State<TrackSortControl> {
           KeyedSubtree(
             key: const ValueKey('track-sort'),
             child: DropdownButtonFormField<TrackSort>(
-              key: ValueKey(revision),
+              key: ValueKey((revision, sort)),
               initialValue: sort,
               isExpanded: true,
               decoration: InputDecoration(
@@ -64,10 +70,14 @@ class _TrackSortControlState extends State<TrackSortControl> {
               ),
               items: [
                 for (final value in TrackSort.values)
-                  DropdownMenuItem(
-                    value: value,
-                    child: Text(label(value), overflow: TextOverflow.ellipsis),
-                  ),
+                  if (widget.inAlbum || value != TrackSort.albumOrder)
+                    DropdownMenuItem(
+                      value: value,
+                      child: Text(
+                        label(value),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
               ],
               onChanged: busy || !widget.store.ready ? null : _select,
             ),
@@ -80,7 +90,8 @@ class _TrackSortControlState extends State<TrackSortControl> {
                 style: TextStyle(color: context.auraMuted, fontSize: 12),
               ),
             ),
-          if (widget.store.data.ratingOrder != RatingOrder.original)
+          if (sort != TrackSort.albumOrder &&
+              widget.store.data.ratingOrder != RatingOrder.original)
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(

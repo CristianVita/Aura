@@ -140,6 +140,8 @@ class BackgroundDownloads extends ChangeNotifier {
     'title': t.title,
     'artist': t.artist,
     'album': t.album,
+    'albumId': t.albumId,
+    'albumArtist': t.originalAlbumArtist,
     'durationMs': t.durationMs,
     'folder': t.folder,
     'modifiedSeconds': t.modifiedSeconds,

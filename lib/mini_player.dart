@@ -20,6 +20,7 @@ extension MiniStyleLabel on MiniPlayerStyle {
 
 class MiniPlayerPanel extends StatelessWidget {
   const MiniPlayerPanel({
+    this.integrated = false,
     super.key,
     required this.style,
     required this.buttons,
@@ -33,6 +34,7 @@ class MiniPlayerPanel extends StatelessWidget {
     required this.player,
   });
   const MiniPlayerPanel.preview({
+    this.integrated = false,
     super.key,
     required this.style,
     required this.buttons,
@@ -49,6 +51,7 @@ class MiniPlayerPanel extends StatelessWidget {
   final MiniPlayerStyle style;
   final MiniButtons buttons;
   final bool showProgress, playing;
+  final bool integrated;
   final AudioTrack? track;
   final AudioPlayer? player;
   final VoidCallback onOpen, onToggle;
@@ -244,10 +247,12 @@ class MiniPlayerPanel extends StatelessWidget {
     final trailing = [...favorites, if (!quick) ...controls];
     final info = _info(context);
     return Padding(
-      padding: ring ? EdgeInsets.zero : const EdgeInsets.fromLTRB(10, 5, 10, 7),
+      padding: ring || integrated
+          ? EdgeInsets.zero
+          : const EdgeInsets.fromLTRB(10, 5, 10, 7),
       child: Material(
         color: base,
-        borderRadius: BorderRadius.circular(ring ? 0 : 20),
+        borderRadius: BorderRadius.circular(ring || integrated ? 0 : 20),
         clipBehavior: Clip.antiAlias,
         child: MiniPlayerSwipe(
           onSkip: onSwipe,

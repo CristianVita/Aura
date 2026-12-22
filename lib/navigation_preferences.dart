@@ -2,6 +2,8 @@ enum AppTab { home, library, search, settings }
 
 enum NavigationLabels { adaptive, hidden, selected, always }
 
+enum BottomBarStyle { accentLine, floatingPill, integrated }
+
 enum LibraryLanding {
   categories,
   tracks,
@@ -17,6 +19,7 @@ class NavigationPreferences {
     Iterable<AppTab> hidden = const [],
     this.start = AppTab.home,
     this.labels = NavigationLabels.adaptive,
+    this.style = BottomBarStyle.floatingPill,
     this.libraryLanding = LibraryLanding.categories,
   }) : order = List.unmodifiable(order),
        hidden = Set.unmodifiable(hidden) {
@@ -33,6 +36,15 @@ class NavigationPreferences {
   final Set<AppTab> hidden;
   final AppTab start;
   final NavigationLabels labels;
+  final BottomBarStyle style;
+
+  NavigationLabels get bottomLabels => labels != NavigationLabels.adaptive
+      ? labels
+      : switch (style) {
+          BottomBarStyle.accentLine => NavigationLabels.always,
+          BottomBarStyle.floatingPill => NavigationLabels.selected,
+          BottomBarStyle.integrated => NavigationLabels.hidden,
+        };
   final LibraryLanding libraryLanding;
   List<AppTab> get visible =>
       order.where((tab) => !hidden.contains(tab)).toList(growable: false);
@@ -43,6 +55,7 @@ class NavigationPreferences {
     Iterable<AppTab>? hidden,
     AppTab? start,
     NavigationLabels? labels,
+    BottomBarStyle? style,
     LibraryLanding? libraryLanding,
   }) {
     final hiddenTabs = (hidden ?? this.hidden).toSet();
@@ -54,6 +67,7 @@ class NavigationPreferences {
           ? AppTab.library
           : requestedStart,
       labels: labels ?? this.labels,
+      style: style ?? this.style,
       libraryLanding: libraryLanding ?? this.libraryLanding,
     );
   }
@@ -75,6 +89,7 @@ class NavigationPreferences {
     'hidden': hidden.map((tab) => tab.name).toList(),
     'start': start.name,
     'labels': labels.name,
+    'style': style.name,
     'libraryLanding': libraryLanding.name,
   };
   factory NavigationPreferences.fromJson(Map<String, dynamic> json) {
@@ -89,6 +104,10 @@ class NavigationPreferences {
           (value) => AppTab.values.byName(value as String),
         ),
         start: AppTab.values.byName(json['start'] as String? ?? 'home'),
+        style: BottomBarStyle.values.firstWhere(
+          (value) => value.name == json['style'],
+          orElse: () => BottomBarStyle.floatingPill,
+        ),
         labels: NavigationLabels.values.byName(
           json['labels'] as String? ?? 'adaptive',
         ),

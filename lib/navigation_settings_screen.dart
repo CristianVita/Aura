@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 
 import 'app_strings.dart';
 import 'app_theme.dart';
+import 'mini_player.dart';
 import 'navigation_preferences.dart';
+import 'player_controls.dart';
 import 'navigation_ui.dart';
 import 'saved_music.dart';
+import 'saved_music_ui.dart' show saveMusicAction;
 
 class NavigationSettingsScreen extends StatefulWidget {
   const NavigationSettingsScreen({super.key});
@@ -62,6 +65,22 @@ class _NavigationSettingsScreenState extends State<NavigationSettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+            leading: const Icon(Icons.view_day_outlined),
+            title: Text(strings.navigationStyle),
+            subtitle: Text(preferences.style.label(context)),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: enabled
+                ? () => Navigator.push<void>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const _NavigationStyles(),
+                    ),
+                  )
+                : null,
+          ),
+          const SizedBox(height: 16),
           section(
             strings.navigationOrder,
             Column(
@@ -254,6 +273,51 @@ class _NavigationSettingsScreenState extends State<NavigationSettingsScreen> {
             icon: const Icon(Icons.restart_alt),
             label: Text(strings.resetNavigation),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NavigationStyles extends StatelessWidget {
+  const _NavigationStyles();
+
+  @override
+  Widget build(BuildContext context) {
+    final store = SavedMusicScope.of(context);
+    final prefs = store.data.navigation;
+    final features = store.data.audioFeatures;
+    final mini = features.miniPlayerStyle;
+    return Scaffold(
+      appBar: AppBar(title: Text(context.appStrings.navigationStyle)),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          for (final style in BottomBarStyle.values)
+            StylePreviewCard(
+              key: ValueKey(style),
+              label: style.label(context),
+              width: MediaQuery.sizeOf(context).width.clamp(280.0, 380.0),
+              selected: prefs.style == style,
+              onTap: () {
+                if (!store.ready || prefs.style == style) return;
+                saveMusicAction(
+                  context,
+                  () => store.setNavigation(prefs.copy(style: style)),
+                );
+              },
+              child: AuraNavigation(
+                preferences: prefs.copy(style: style),
+                selected: AppTab.library,
+                onSelected: (_) {},
+                miniPlayer: MiniPlayerPanel.preview(
+                  integrated: style == BottomBarStyle.integrated,
+                  style: mini,
+                  buttons: features.buttonsFor(mini),
+                  showProgress: features.showMiniProgress,
+                ),
+              ),
+            ),
         ],
       ),
     );

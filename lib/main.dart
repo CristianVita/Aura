@@ -1243,21 +1243,21 @@ class _PlayerShellState extends State<PlayerShell> {
               )
             : _page(),
       ),
-      bottomNavigationBar: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (_currentTrack != null)
-            _MiniPlayer(
-              track: _currentTrack!,
-              player: _player,
-              onTap: _openNowPlaying,
-            ),
-          AuraNavigation(
-            preferences: navigation,
-            selected: AppTab.values[_selectedTab],
-            onSelected: (tab) => _selectTab(tab.index),
-          ),
-        ],
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: AuraNavigation(
+          preferences: navigation,
+          selected: AppTab.values[_selectedTab],
+          onSelected: (tab) => _selectTab(tab.index),
+          miniPlayer: _currentTrack == null
+              ? null
+              : _MiniPlayer(
+                  track: _currentTrack!,
+                  player: _player,
+                  onTap: _openNowPlaying,
+                  integrated: navigation.style == BottomBarStyle.integrated,
+                ),
+        ),
       ),
     );
   }
@@ -2407,6 +2407,7 @@ Future<void> _showTrackDetails(BuildContext context, AudioTrack track) {
 
 class _MiniPlayer extends StatelessWidget {
   const _MiniPlayer({
+    this.integrated = false,
     required this.track,
     required this.player,
     required this.onTap,
@@ -2415,6 +2416,7 @@ class _MiniPlayer extends StatelessWidget {
   final AudioTrack track;
   final AudioPlayer player;
   final VoidCallback onTap;
+  final bool integrated;
 
   Future<void> _swipeToSkip(BuildContext context, bool next) async {
     if (next ? !player.hasNext : !player.hasPrevious) return;
@@ -2439,6 +2441,7 @@ class _MiniPlayer extends StatelessWidget {
       builder: (context, snapshot) {
         final state = snapshot.data!;
         return MiniPlayerPanel(
+          integrated: integrated,
           player: player,
           track: track,
           style: style,

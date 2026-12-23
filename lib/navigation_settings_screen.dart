@@ -1,3 +1,6 @@
+import 'audio_track.dart';
+import 'home_panel.dart';
+
 import 'package:flutter/material.dart';
 
 import 'app_strings.dart';
@@ -77,6 +80,19 @@ class _NavigationSettingsScreenState extends State<NavigationSettingsScreen> {
                     MaterialPageRoute(
                       builder: (_) => const _NavigationStyles(),
                     ),
+                  )
+                : null,
+          ),
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+            leading: const Icon(Icons.home_outlined),
+            title: Text(strings.homeStyle),
+            subtitle: Text(preferences.homeStyle.label(context)),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: enabled
+                ? () => Navigator.push<void>(
+                    context,
+                    MaterialPageRoute(builder: (_) => const _HomeStyles()),
                   )
                 : null,
           ),
@@ -274,6 +290,87 @@ class _NavigationSettingsScreenState extends State<NavigationSettingsScreen> {
             label: Text(strings.resetNavigation),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _HomeStyles extends StatelessWidget {
+  const _HomeStyles();
+  @override
+  Widget build(BuildContext context) {
+    final store = SavedMusicScope.of(context);
+    final prefs = store.data.navigation;
+    final tracks = [
+      for (final name in ['Afterglow', 'Northern Lights', 'Low Tide', 'Echoes'])
+        AudioTrack(
+          id: name,
+          title: name,
+          artist: 'Mira Vale',
+          album: name,
+          durationMs: 192000,
+          uri: name,
+        ),
+    ];
+    final sample = SavedMusicData(
+      favorites: {tracks.first.uri},
+      ratings: {tracks.last.uri: 5},
+      playlists: [
+        MusicPlaylist(
+          id: 'preview',
+          name: 'Golden Hour',
+          tracks: tracks.map((t) => t.uri),
+        ),
+      ],
+    );
+    return Scaffold(
+      appBar: AppBar(title: Text(context.appStrings.homeStyle)),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            for (final style in HomeStyle.values)
+              StylePreviewCard(
+                key: ValueKey(style),
+                label: style.label(context),
+                selected: prefs.homeStyle == style,
+                width: 336,
+                onTap: () {
+                  if (!store.ready || prefs.homeStyle == style) return;
+                  saveMusicAction(
+                    context,
+                    () => store.setNavigation(prefs.copy(homeStyle: style)),
+                  );
+                },
+                child: HomePanel(
+                  style: style,
+                  tracks: tracks,
+                  recent: style == HomeStyle.mosaic
+                      ? tracks
+                      : tracks.take(3).toList(),
+                  history: const [],
+                  saved: sample,
+                  preview: true,
+                  offline: Text(context.appStrings.groupTracks(4)),
+                  onOpen: (_) {},
+                  onPlay: (_, _) {},
+                  onHistory: () {},
+                  empty: const SizedBox.shrink(),
+                  tile: (track, _) => ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(
+                      Icons.album_rounded,
+                      color: context.auraAccent,
+                    ),
+                    title: Text(track.title),
+                    subtitle: Text(track.artist),
+                    trailing: const Text('3:12'),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

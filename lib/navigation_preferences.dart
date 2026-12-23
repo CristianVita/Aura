@@ -4,6 +4,8 @@ enum NavigationLabels { adaptive, hidden, selected, always }
 
 enum BottomBarStyle { accentLine, floatingPill, integrated }
 
+enum HomeStyle { spotlight, quick, mosaic, combined }
+
 enum LibraryLanding {
   categories,
   tracks,
@@ -20,6 +22,7 @@ class NavigationPreferences {
     this.start = AppTab.home,
     this.labels = NavigationLabels.adaptive,
     this.style = BottomBarStyle.floatingPill,
+    this.homeStyle = HomeStyle.combined,
     this.libraryLanding = LibraryLanding.categories,
   }) : order = List.unmodifiable(order),
        hidden = Set.unmodifiable(hidden) {
@@ -37,6 +40,7 @@ class NavigationPreferences {
   final AppTab start;
   final NavigationLabels labels;
   final BottomBarStyle style;
+  final HomeStyle homeStyle;
 
   NavigationLabels get bottomLabels => labels != NavigationLabels.adaptive
       ? labels
@@ -56,6 +60,7 @@ class NavigationPreferences {
     AppTab? start,
     NavigationLabels? labels,
     BottomBarStyle? style,
+    HomeStyle? homeStyle,
     LibraryLanding? libraryLanding,
   }) {
     final hiddenTabs = (hidden ?? this.hidden).toSet();
@@ -68,6 +73,7 @@ class NavigationPreferences {
           : requestedStart,
       labels: labels ?? this.labels,
       style: style ?? this.style,
+      homeStyle: homeStyle ?? this.homeStyle,
       libraryLanding: libraryLanding ?? this.libraryLanding,
     );
   }
@@ -90,6 +96,7 @@ class NavigationPreferences {
     'start': start.name,
     'labels': labels.name,
     'style': style.name,
+    'homeStyle': homeStyle.name,
     'libraryLanding': libraryLanding.name,
   };
   factory NavigationPreferences.fromJson(Map<String, dynamic> json) {
@@ -104,6 +111,10 @@ class NavigationPreferences {
           (value) => AppTab.values.byName(value as String),
         ),
         start: AppTab.values.byName(json['start'] as String? ?? 'home'),
+        homeStyle: HomeStyle.values.firstWhere(
+          (value) => value.name == json['homeStyle'],
+          orElse: () => HomeStyle.combined,
+        ),
         style: BottomBarStyle.values.firstWhere(
           (value) => value.name == json['style'],
           orElse: () => BottomBarStyle.floatingPill,

@@ -4,6 +4,8 @@ This checklist tracks source progress on `main`. Installable versions are listed
 
 ## Implemented
 
+- [x] Preview and select Spotlight, Quick access, Mosaic or Combined in Home screen settings. Combined is the default.
+
 - [x] Load Android library snapshots directly, with the original reader as a recovery path. [Performance measurements](docs/library-performance.md)
 - [x] Preview and select a bottom navigation style with the current mini-player. Floating pill is the default, with Accent line and Integrated bar also available.
 - [x] Preview and choose Floating card, Progress ring or Quick rating for the mini-player. Each style remembers its buttons.

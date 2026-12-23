@@ -23,6 +23,7 @@ import 'library_catalog.dart';
 import 'library_groups.dart';
 import 'lyrics_screen.dart';
 import 'navigation_preferences.dart';
+import 'home_panel.dart';
 import 'navigation_settings_screen.dart';
 import 'navigation_ui.dart';
 import 'appearance_app.dart';
@@ -1073,6 +1074,8 @@ class _PlayerShellState extends State<PlayerShell> {
     switch (_selectedTab) {
       case 0:
         return _HomeScreen(
+          history: _memory.data.history,
+          onOffline: _openOfflineFiles,
           onAddSource: _manageSourceFolders,
           onSearch: _openSearch,
           onBrowse: _openLibrary,
@@ -1265,6 +1268,8 @@ class _PlayerShellState extends State<PlayerShell> {
 
 class _HomeScreen extends StatelessWidget {
   const _HomeScreen({
+    required this.history,
+    required this.onOffline,
     required this.onAddSource,
     required this.onSearch,
     required this.onBrowse,
@@ -1288,108 +1293,117 @@ class _HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final homePreferences = SavedMusicScope.of(context).data.libraryPages;
-    final favorites = tracks
-        .where(
-          (track) =>
-              SavedMusicScope.of(context).data.favorites.contains(track.uri),
-        )
-        .toList();
-    return CustomScrollView(
-      slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(22, 12, 22, 28),
-          sliver: SliverList.list(
-            children: [
-              _TopBar(onSearch: onSearch),
-              const SizedBox(height: 28),
-              DayGreeting(
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.5,
-                ),
-              ),
-              const SizedBox(height: 7),
-              Text(
-                trackCount == 0
-                    ? context.appStrings.uiWhereIsYourMusic
-                    : context.appStrings.libraryRhythm(trackCount),
-                style: TextStyle(color: context.auraMuted, fontSize: 14),
-              ),
-              const SizedBox(height: 22),
-              if (trackCount == 0)
-                _SourceCard(onTap: onAddSource, isScanning: isScanning)
-              else
-                _HomeShortcuts(onBrowse: onBrowse),
-              if (homePreferences.homeFavorites && favorites.isNotEmpty) ...[
-                const SizedBox(height: 24),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _SectionTitle(
-                        title: context.appStrings.uiFavoriteTracks,
+    final saved = SavedMusicScope.of(context).data;
+    final s = context.appStrings;
+    void open(HomeLink link) {
+      switch (link) {
+        case HomeLink.favorites:
+          onBrowse(_LibraryMode.favorites);
+        case HomeLink.playlists:
+          onBrowse(_LibraryMode.playlists);
+        case HomeLink.offline:
+          onOffline();
+        case HomeLink.five:
+          final rated = tracks
+              .where((t) => saved.ratingOf(t.uri) == 5)
+              .toList();
+          Navigator.push<void>(
+            context,
+            MaterialPageRoute(
+              builder: (_) => Scaffold(
+                appBar: AppBar(title: Text(s.homeFive)),
+                body: rated.isEmpty
+                    ? Center(child: Text(s.uiNoTracksMatchTheSelectedRating))
+                    : ListView.builder(
+                        itemCount: rated.length,
+                        itemBuilder: (_, i) => _AudioTrackTile(
+                          track: rated[i],
+                          onTap: () => onPlay(rated, i),
+                        ),
                       ),
+              ),
+            ),
+          );
+      }
+    }
+
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 760),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
+          children: [
+            _TopBar(onSearch: onSearch),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: DayGreeting(
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -.5,
                     ),
-                    IconButton(
-                      tooltip: context.appStrings.uiAllFavorites,
-                      onPressed: () => onBrowse(_LibraryMode.favorites),
-                      icon: const Icon(Icons.chevron_right_rounded),
-                    ),
-                  ],
-                ),
-                for (var i = 0; i < favorites.length && i < 3; i++)
-                  _AudioTrackTile(
-                    track: favorites[i],
-                    onTap: () => onPlay(favorites, i),
                   ),
-              ],
-              if (trackCount == 0) ...[
-                const SizedBox(height: 30),
-                _SectionTitle(
-                  title: context.appStrings.uiBrowse,
-                  trailing: context.appStrings.groupTracks(trackCount),
                 ),
-                const SizedBox(height: 14),
-                _BrowseGrid(onTap: onBrowse),
+                if (trackCount > 0) ...[
+                  IconButton(
+                    tooltip: s.uiListeningHistory,
+                    onPressed: onHistory,
+                    icon: const Icon(Icons.history_rounded),
+                  ),
+                  IconButton(
+                    tooltip: s.homeShuffle,
+                    onPressed: () => onPlay(tracks.toList()..shuffle(), 0),
+                    icon: Icon(
+                      Icons.shuffle_rounded,
+                      color: context.auraAccent,
+                    ),
+                  ),
+                ],
               ],
-              if (homePreferences.homeRecent) ...[
-                const SizedBox(height: 30),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _SectionTitle(
-                        title: context.appStrings.uiRecentlyPlayed,
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: onHistory,
-                      child: Text(context.appStrings.uiSeeAll),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                if (recentTracks.isEmpty)
-                  const _EmptyListeningCard()
-                else
-                  for (
-                    var index = 0;
-                    index < recentTracks.length && index < 5;
-                    index++
-                  )
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: _AudioTrackTile(
-                        track: recentTracks[index],
-                        onTap: () => onPlay(recentTracks, index),
-                      ),
-                    ),
+            ),
+            const SizedBox(height: 10),
+            if (trackCount == 0) ...[
+              Text(
+                s.uiWhereIsYourMusic,
+                style: TextStyle(color: context.auraMuted),
+              ),
+              const SizedBox(height: 18),
+              _SourceCard(onTap: onAddSource, isScanning: isScanning),
+              const SizedBox(height: 24),
+              _SectionTitle(
+                title: s.uiYourLibrary,
+                trailing: s.groupTracks(trackCount),
+              ),
+              const SizedBox(height: 14),
+              _BrowseGrid(onTap: onBrowse),
+              if (saved.libraryPages.homeRecent) ...[
+                const SizedBox(height: 18),
+                const _EmptyListeningCard(),
               ],
-            ],
-          ),
+            ] else
+              HomePanel(
+                style: saved.navigation.homeStyle,
+                tracks: tracks,
+                recent: recentTracks,
+                history: history,
+                saved: saved,
+                offline: const _OfflineCount(),
+                onOpen: open,
+                onPlay: onPlay,
+                onHistory: onHistory,
+                tile: (t, tap) => _AudioTrackTile(track: t, onTap: tap),
+                empty: const _EmptyListeningCard(),
+              ),
+          ],
         ),
-      ],
+      ),
     );
   }
+
+  final Iterable<ListeningEntry> history;
+  final VoidCallback onOffline;
 }
 
 class _TopBar extends StatelessWidget {
@@ -1704,44 +1718,44 @@ class _LibraryOverview extends StatelessWidget {
   );
 }
 
-class _HomeShortcuts extends StatelessWidget {
-  const _HomeShortcuts({required this.onBrowse});
-  final ValueChanged<_LibraryMode> onBrowse;
+class _OfflineCount extends StatefulWidget {
+  const _OfflineCount();
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      for (final mode in [
-        _LibraryMode.songs,
-        _LibraryMode.albums,
-        _LibraryMode.favorites,
-      ])
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 3),
-            child: Material(
-              color: context.auraAccent.withValues(alpha: .15),
-              borderRadius: BorderRadius.circular(8),
-              child: InkWell(
-                onTap: () => onBrowse(mode),
-                borderRadius: BorderRadius.circular(8),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 17),
-                  child: Column(
-                    children: [
-                      Icon(mode.icon, color: context.auraAccent),
-                      const SizedBox(height: 9),
-                      Text(
-                        mode.label(context),
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-    ],
+  State<_OfflineCount> createState() => _OfflineCountState();
+}
+
+class _OfflineCountState extends State<_OfflineCount> {
+  final store = AudioLibrary.offline;
+  late Future<int> count;
+  Timer? debounce;
+  Future<int> load() async => (await store.mediaUsage()).tracks;
+  void refresh() {
+    debounce?.cancel();
+    debounce = Timer(const Duration(milliseconds: 600), () {
+      setState(() => count = load());
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    count = load();
+    store.addListener(refresh);
+  }
+
+  @override
+  void dispose() {
+    debounce?.cancel();
+    store.removeListener(refresh);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<int>(
+    future: count,
+    builder: (_, snapshot) => Text(
+      snapshot.hasData ? context.appStrings.groupTracks(snapshot.data!) : '—',
+    ),
   );
 }
 

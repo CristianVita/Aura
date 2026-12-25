@@ -1,4 +1,8 @@
 {
+  "libraryStyle": "نمط المكتبة",
+  "libraryCards": "بطاقات أنيقة",
+  "libraryMosaic": "فسيفساء مرئية",
+  "libraryMinimal": "قائمة بسيطة",
   "homeStyle": "نمط الشاشة الرئيسية",
   "homeSpotlight": "في الواجهة",
   "homeQuick": "وصول سريع",

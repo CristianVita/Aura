@@ -334,8 +334,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(store.data.navigation.order.first, AppTab.settings);
       expect(store.data.navigation.style, BottomBarStyle.integrated);
-      await tester.ensureVisible(
+      await tester.scrollUntilVisible(
         find.byKey(const ValueKey('navigation-start')),
+        150,
+        scrollable: find.byType(Scrollable).first,
       );
       tester
           .widget<DropdownButton<AppTab>>(

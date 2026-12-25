@@ -6,6 +6,8 @@ enum BottomBarStyle { accentLine, floatingPill, integrated }
 
 enum HomeStyle { spotlight, quick, mosaic, combined }
 
+enum LibraryStyle { cards, mosaic, minimal }
+
 enum LibraryLanding {
   categories,
   tracks,
@@ -23,6 +25,7 @@ class NavigationPreferences {
     this.labels = NavigationLabels.adaptive,
     this.style = BottomBarStyle.floatingPill,
     this.homeStyle = HomeStyle.combined,
+    this.libraryStyle = LibraryStyle.mosaic,
     this.libraryLanding = LibraryLanding.categories,
   }) : order = List.unmodifiable(order),
        hidden = Set.unmodifiable(hidden) {
@@ -41,6 +44,7 @@ class NavigationPreferences {
   final NavigationLabels labels;
   final BottomBarStyle style;
   final HomeStyle homeStyle;
+  final LibraryStyle libraryStyle;
 
   NavigationLabels get bottomLabels => labels != NavigationLabels.adaptive
       ? labels
@@ -61,6 +65,7 @@ class NavigationPreferences {
     NavigationLabels? labels,
     BottomBarStyle? style,
     HomeStyle? homeStyle,
+    LibraryStyle? libraryStyle,
     LibraryLanding? libraryLanding,
   }) {
     final hiddenTabs = (hidden ?? this.hidden).toSet();
@@ -74,6 +79,7 @@ class NavigationPreferences {
       labels: labels ?? this.labels,
       style: style ?? this.style,
       homeStyle: homeStyle ?? this.homeStyle,
+      libraryStyle: libraryStyle ?? this.libraryStyle,
       libraryLanding: libraryLanding ?? this.libraryLanding,
     );
   }
@@ -97,6 +103,7 @@ class NavigationPreferences {
     'labels': labels.name,
     'style': style.name,
     'homeStyle': homeStyle.name,
+    'libraryStyle': libraryStyle.name,
     'libraryLanding': libraryLanding.name,
   };
   factory NavigationPreferences.fromJson(Map<String, dynamic> json) {
@@ -114,6 +121,10 @@ class NavigationPreferences {
         homeStyle: HomeStyle.values.firstWhere(
           (value) => value.name == json['homeStyle'],
           orElse: () => HomeStyle.combined,
+        ),
+        libraryStyle: LibraryStyle.values.firstWhere(
+          (value) => value.name == json['libraryStyle'],
+          orElse: () => LibraryStyle.mosaic,
         ),
         style: BottomBarStyle.values.firstWhere(
           (value) => value.name == json['style'],

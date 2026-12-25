@@ -1,4 +1,8 @@
 {
+  "libraryStyle": "Library screen style",
+  "libraryCards": "Elegant cards",
+  "libraryMosaic": "Visual mosaic",
+  "libraryMinimal": "Minimalist list",
   "homeStyle": "Home screen style",
   "homeSpotlight": "Spotlight",
   "homeQuick": "Quick access",

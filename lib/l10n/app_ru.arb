@@ -1,4 +1,8 @@
 {
+  "libraryStyle": "Стиль медиатеки",
+  "libraryCards": "Элегантные карточки",
+  "libraryMosaic": "Мозаика обложек",
+  "libraryMinimal": "Минималистичный список",
   "homeStyle": "Стиль главного экрана",
   "homeSpotlight": "В центре внимания",
   "homeQuick": "Быстрый доступ",

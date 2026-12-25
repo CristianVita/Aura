@@ -1,4 +1,8 @@
 {
+  "libraryStyle": "ライブラリのスタイル",
+  "libraryCards": "上品なカード",
+  "libraryMosaic": "ビジュアルモザイク",
+  "libraryMinimal": "シンプルなリスト",
   "homeStyle": "ホーム画面のスタイル",
   "homeSpotlight": "注目",
   "homeQuick": "クイックアクセス",

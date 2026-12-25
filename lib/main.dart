@@ -21,6 +21,7 @@ import 'library_preferences.dart';
 import 'library_page_settings.dart';
 import 'library_catalog.dart';
 import 'library_groups.dart';
+import 'library_panel.dart';
 import 'lyrics_screen.dart';
 import 'navigation_preferences.dart';
 import 'home_panel.dart';
@@ -1088,8 +1089,11 @@ class _PlayerShellState extends State<PlayerShell> {
         );
       case 1:
         if (_libraryOverview) {
+          final tracks = _tracks;
           return _LibraryOverview(
-            trackCount: _tracks.length,
+            tracks: tracks,
+            onSearch: _openSearch,
+            onPlay: _playQueue,
             onBrowse: _openLibrary,
             onSources: _manageSourceFolders,
           );
@@ -1610,18 +1614,23 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
+_LibraryMode? _modeOf(LibrarySection section) => switch (section) {
+  LibrarySection.albums => _LibraryMode.albums,
+  LibrarySection.artists => _LibraryMode.artists,
+  LibrarySection.tracks => _LibraryMode.songs,
+  LibrarySection.playlists => _LibraryMode.playlists,
+  LibrarySection.favorites => _LibraryMode.favorites,
+  LibrarySection.sources => null,
+  LibrarySection.genres => _LibraryMode.genres,
+};
+
 class _BrowseGrid extends StatelessWidget {
-  const _BrowseGrid({required this.onTap, this.onSources, this.preferences});
+  const _BrowseGrid({required this.onTap});
   final ValueChanged<_LibraryMode> onTap;
-  final VoidCallback? onSources;
-  final LibraryPagePreferences? preferences;
   @override
   Widget build(BuildContext context) {
-    final sections = preferences?.visible ?? LibrarySection.values;
-    final items = sections
-        .where(
-          (section) => section != LibrarySection.sources || onSources != null,
-        )
+    final items = LibrarySection.values
+        .where((s) => s != LibrarySection.sources)
         .toList();
     return LayoutBuilder(
       builder: (context, constraints) => GridView.builder(
@@ -1631,7 +1640,7 @@ class _BrowseGrid extends StatelessWidget {
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: libraryGridColumns(
             constraints.maxWidth,
-            preferences?.columns ?? 3,
+            3,
             MediaQuery.textScalerOf(context).scale(12) / 12,
           ),
           mainAxisExtent: 88 + MediaQuery.textScalerOf(context).scale(12) * 2,
@@ -1640,31 +1649,19 @@ class _BrowseGrid extends StatelessWidget {
         ),
         itemBuilder: (context, index) {
           final section = items[index];
-          final item = switch (section) {
-            LibrarySection.albums => _LibraryMode.albums,
-            LibrarySection.artists => _LibraryMode.artists,
-            LibrarySection.tracks => _LibraryMode.songs,
-            LibrarySection.playlists => _LibraryMode.playlists,
-            LibrarySection.favorites => _LibraryMode.favorites,
-            LibrarySection.sources => null,
-            LibrarySection.genres => _LibraryMode.genres,
-          };
+          final item = _modeOf(section)!;
           return Material(
             color: context.auraSurface,
             borderRadius: BorderRadius.circular(8),
             child: InkWell(
               borderRadius: BorderRadius.circular(8),
-              onTap: item == null ? onSources : () => onTap(item),
+              onTap: () => onTap(item),
               child: Padding(
                 padding: const EdgeInsets.all(8),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(
-                      item?.icon ?? Icons.folder_open_outlined,
-                      color: context.auraAccent,
-                      size: 26,
-                    ),
+                    Icon(item.icon, color: context.auraAccent, size: 26),
                     const SizedBox(height: 16),
                     Text(
                       librarySectionLabel(context, section),
@@ -1685,37 +1682,74 @@ class _BrowseGrid extends StatelessWidget {
 
 class _LibraryOverview extends StatelessWidget {
   const _LibraryOverview({
-    required this.trackCount,
+    required this.tracks,
     required this.onBrowse,
     required this.onSources,
+    required this.onSearch,
+    required this.onPlay,
   });
-  final int trackCount;
+  final List<AudioTrack> tracks;
   final ValueChanged<_LibraryMode> onBrowse;
-  final VoidCallback onSources;
+  final VoidCallback onSources, onSearch;
+  final _TrackSelection onPlay;
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.fromLTRB(12, 18, 12, 24),
-    children: [
-      Row(
-        children: [
-          Icon(Icons.library_music_outlined, size: 22),
-          SizedBox(width: 14),
-          Text(context.appStrings.uiLibrary, style: TextStyle(fontSize: 23)),
-        ],
+  Widget build(BuildContext context) {
+    final saved = SavedMusicScope.of(context).data;
+    final strings = context.appStrings;
+    final counts = libraryCounts(tracks, saved);
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 920),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    strings.uiLibrary,
+                    style: Theme.of(context).textTheme.headlineSmall
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                IconButton(
+                  tooltip: strings.navigationSearch,
+                  onPressed: onSearch,
+                  icon: const Icon(Icons.search_rounded),
+                ),
+                IconButton(
+                  tooltip: strings.homeShuffle,
+                  onPressed: counts[LibrarySection.tracks] == 0
+                      ? null
+                      : () => onPlay(saved.ratedTracks(tracks)..shuffle(), 0),
+                  color: context.auraAccent,
+                  icon: const Icon(Icons.shuffle_rounded),
+                ),
+              ],
+            ),
+            Text(
+              strings.groupTracks(counts[LibrarySection.tracks]!),
+              style: TextStyle(color: context.auraMuted, fontSize: 13),
+            ),
+            const SizedBox(height: 14),
+            LibraryPanel(
+              style: saved.navigation.libraryStyle,
+              preferences: saved.libraryPages,
+              counts: counts,
+              onOpen: (section) {
+                if (section == LibrarySection.sources) {
+                  onSources();
+                  return;
+                }
+                onBrowse(_modeOf(section)!);
+              },
+            ),
+          ],
+        ),
       ),
-      const SizedBox(height: 22),
-      _BrowseGrid(
-        onTap: onBrowse,
-        onSources: onSources,
-        preferences: SavedMusicScope.of(context).data.libraryPages,
-      ),
-      const SizedBox(height: 18),
-      Text(
-        context.appStrings.libraryTrackCount(trackCount),
-        style: TextStyle(color: context.auraMuted),
-      ),
-    ],
-  );
+    );
+  }
 }
 
 class _OfflineCount extends StatefulWidget {

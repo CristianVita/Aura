@@ -1,4 +1,8 @@
 {
+  "libraryStyle": "音乐库样式",
+  "libraryCards": "优雅卡片",
+  "libraryMosaic": "图片拼贴",
+  "libraryMinimal": "极简列表",
   "homeStyle": "首页样式",
   "homeSpotlight": "聚焦",
   "homeQuick": "快速访问",

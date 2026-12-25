@@ -1,4 +1,8 @@
 {
+  "libraryStyle": "Estilo da biblioteca",
+  "libraryCards": "Cartões elegantes",
+  "libraryMosaic": "Mosaico visual",
+  "libraryMinimal": "Lista minimalista",
   "homeStyle": "Estilo da tela inicial",
   "homeSpotlight": "Destaque",
   "homeQuick": "Acesso rápido",

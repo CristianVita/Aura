@@ -1,5 +1,7 @@
 import 'audio_track.dart';
 import 'home_panel.dart';
+import 'library_panel.dart';
+import 'library_preferences.dart';
 
 import 'package:flutter/material.dart';
 
@@ -93,6 +95,19 @@ class _NavigationSettingsScreenState extends State<NavigationSettingsScreen> {
                 ? () => Navigator.push<void>(
                     context,
                     MaterialPageRoute(builder: (_) => const _HomeStyles()),
+                  )
+                : null,
+          ),
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+            leading: const Icon(Icons.library_music_outlined),
+            title: Text(strings.libraryStyle),
+            subtitle: Text(preferences.libraryStyle.label(context)),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: enabled
+                ? () => Navigator.push<void>(
+                    context,
+                    MaterialPageRoute(builder: (_) => const _LibraryStyles()),
                   )
                 : null,
           ),
@@ -290,6 +305,57 @@ class _NavigationSettingsScreenState extends State<NavigationSettingsScreen> {
             label: Text(strings.resetNavigation),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _LibraryStyles extends StatelessWidget {
+  const _LibraryStyles();
+  @override
+  Widget build(BuildContext context) {
+    final store = SavedMusicScope.of(context);
+    final prefs = store.data.navigation;
+    return Scaffold(
+      appBar: AppBar(title: Text(context.appStrings.libraryStyle)),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            for (final style in LibraryStyle.values)
+              StylePreviewCard(
+                key: ValueKey(style),
+                label: style.label(context),
+                selected: prefs.libraryStyle == style,
+                width: 336,
+                onTap: () {
+                  if (!store.ready ||
+                      store.data.navigation.libraryStyle == style) {
+                    return;
+                  }
+                  saveMusicAction(
+                    context,
+                    () => store.setNavigation(
+                      store.data.navigation.copy(libraryStyle: style),
+                    ),
+                  );
+                },
+                child: LibraryPanel(
+                  style: style,
+                  preferences: store.data.libraryPages,
+                  counts: const {
+                    LibrarySection.tracks: 2486,
+                    LibrarySection.albums: 214,
+                    LibrarySection.artists: 128,
+                    LibrarySection.genres: 24,
+                    LibrarySection.playlists: 16,
+                    LibrarySection.favorites: 186,
+                  },
+                  onOpen: (_) {},
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

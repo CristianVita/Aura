@@ -1,4 +1,8 @@
 {
+  "libraryStyle": "Bibliotheekstijl",
+  "libraryCards": "Elegante kaarten",
+  "libraryMosaic": "Beeldmozaïek",
+  "libraryMinimal": "Minimalistische lijst",
   "homeStyle": "Stijl van startpagina",
   "homeSpotlight": "Uitgelicht",
   "homeQuick": "Snelle toegang",

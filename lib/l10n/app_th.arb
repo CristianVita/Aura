@@ -1,4 +1,8 @@
 {
+  "libraryStyle": "สไตล์คลังเพลง",
+  "libraryCards": "การ์ดเรียบหรู",
+  "libraryMosaic": "ภาพโมเสก",
+  "libraryMinimal": "รายการเรียบง่าย",
   "homeStyle": "สไตล์หน้าหลัก",
   "homeSpotlight": "เด่น",
   "homeQuick": "เข้าถึงด่วน",

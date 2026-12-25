@@ -1,4 +1,8 @@
 {
+  "libraryStyle": "Kitaplık stili",
+  "libraryCards": "Zarif kartlar",
+  "libraryMosaic": "Görsel mozaik",
+  "libraryMinimal": "Sade liste",
   "homeStyle": "Ana ekran stili",
   "homeSpotlight": "Öne çıkan",
   "homeQuick": "Hızlı erişim",

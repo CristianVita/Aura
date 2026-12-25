@@ -4,6 +4,8 @@ This checklist tracks source progress on `main`. Installable versions are listed
 
 ## Implemented
 
+- [x] Preview and select Elegant cards, Visual mosaic or Minimalist list in Library settings. Visual mosaic is the default.
+
 - [x] Preview and select Spotlight, Quick access, Mosaic or Combined in Home screen settings. Combined is the default.
 
 - [x] Load Android library snapshots directly, with the original reader as a recovery path. [Performance measurements](docs/library-performance.md)

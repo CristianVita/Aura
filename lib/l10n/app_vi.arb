@@ -1,4 +1,8 @@
 {
+  "libraryStyle": "Kiểu thư viện",
+  "libraryCards": "Thẻ trang nhã",
+  "libraryMosaic": "Khảm hình ảnh",
+  "libraryMinimal": "Danh sách tối giản",
   "homeStyle": "Kiểu màn hình chính",
   "homeSpotlight": "Nổi bật",
   "homeQuick": "Truy cập nhanh",
